@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.dev.vars
+# Kişisel fotoğraflar repoya girmez
+foto/*
+!foto/.gitkeep

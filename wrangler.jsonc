@@ -1,0 +1,16 @@
+{
+  "name": "gundem",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Her istek önce koddan geçer; fotoğraflar girişsiz açılamaz
+  "assets": { "directory": "./foto", "binding": "FOTO", "run_worker_first": true },
+  // Mesajlar ve günlük burada tutulur
+  "kv_namespaces": [{ "binding": "KAYIT" }],
+  // Giriş denemesi sınırları: adres başına ve toplam
+  "ratelimits": [
+    { "name": "GIRIS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "GENEL", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+  ]
+}
