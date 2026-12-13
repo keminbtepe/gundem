@@ -101,7 +101,7 @@ ${baglanti('1', `/asmaca?k=${k}&n=${n + 1}`, 'Sonraki kelime')}${baglanti('2', '
   );
 }
 
-/* Mayın tarlası */
+/* Gizli kareler */
 
 const EN = 6;
 const MAYIN = 6;
@@ -149,8 +149,8 @@ export function mayin(soru) {
   });
 
   return sonuc(
-    'Mayın tarlası',
-    `<div><p>${patladi ? '<b>Mayına bastın!</b>' : kazandi ? '<b>Temizledin, kazandın!</b>' : `${MAYIN} mayın var. Sayı, komşu mayınları gösterir.`}</p>
+    'Gizli kareler',
+    `<div><p>${patladi ? '<b>Gizli kare açıldı!</b>' : kazandi ? '<b>Temizledin, kazandın!</b>' : `${MAYIN} gizli kare var. Sayı, komşu gizli kareleri gösterir.`}</p>
 ${tablo(hucreler, EN)}</div>
 ${baglanti('*', `/mayin?s=${yeniTohum()}`, 'Yeni oyun')}`,
     { durum: baslangic < 0 ? `s=${s}` : `s=${s}&i=${baslangic}&a=${a}` },

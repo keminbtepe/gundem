@@ -216,3 +216,40 @@ test('takvim bugünü ve hedefi gösterir', () => {
   assert.match(icerik, /<td>31<\/td>/);
   assert.doesNotMatch(takvim(undefined).icerik, /Hedef|gün kaldı|NaN|undefined/);
 });
+
+test('arkadaş kodu sadece kapışmayı açar', async () => {
+  const ortam = { ...env, OYUN_KODU: '876543' };
+  const r = await gonder('/giris?d=/album', { kod: ortam.OYUN_KODU }, { ortam });
+  assert.equal(r.headers.get('location'), '/kapisma');
+  const cookie = r.headers.get('set-cookie').split(';')[0];
+  const al = async yol => (await worker.fetch(new Request('https://deneme' + yol, { headers: { cookie } }), ortam)).text();
+  assert.match(await al('/kapisma'), /Yeni tur/);
+  for (const yol of ['/', '/mesaj', '/album', '/foto?f=1', '/gunluk']) assert.match(await al(yol), /name="kod"/);
+  assert.match(await (await iste('/kapisma', { girisli: false })).text(), /name="kod"/);
+});
+
+test('iki telefon aynı soruları görür ve beşinci soruda sonuçlar karşılaşır', async () => {
+  const tur = async kod => {
+    const sorular = [];
+    let yol = '/kapisma?kod=' + kod;
+    for (let i = 0; i < 5; i++) {
+      const html = await (await iste(yol)).text();
+      sorular.push(html.match(/<p><b>(.*?)<\/b>/)[1]);
+      yol = html.match(/href="([^"]+)" accesskey="1"/)[1].replaceAll('&amp;', '&');
+    }
+    return { sorular, sonuc: await (await iste(yol)).text() };
+  };
+  const a = await tur('4567');
+  const b = await tur(a.sonuc.match(/<b>(4567\d)<\/b>/)[1]);
+  assert.deepEqual(a.sorular, b.sorular);
+  assert.equal(new Set(a.sorular).size, 5);
+  assert.match(b.sonuc, /Berabere/);
+});
+
+test('spor bölümü spor kategorisini korur, site tarihi en sondadır', async t => {
+  const xml = '<item><category>Spor</category><title>Futbol haberi</title></item>';
+  t.mock.method(globalThis, 'fetch', async () => new Response(xml));
+  t.mock.method(console, 'error', () => {});
+  assert.match(await (await iste('/spor')).text(), /Futbol haberi/);
+  assert.match(await (await iste('/')).text(), /Site güncellemesi<br>13 Aralık 2026<\/div><\/body>/);
+});

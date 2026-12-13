@@ -409,13 +409,13 @@ journey=yolculuk|return=dönmek|arrive=varmak|leave=ayrılmak|miss=özlemek
 `.trim().split('\n').flatMap((s) => s.split('|'));
 
 export const NOTLAR = satirlar(`
-Bugün de bir gün daha eksildi. Aferin sana.
+Bugünün sorusu belli. İlk kim gülecek?
 Bir bardak çay iç, kendine beş dakika ayır.
 Seni düşünenler var, bunu unutma.
 Zor günler de geçiyor, hem de sandığından hızlı.
 Bugün birine güzel bir söz söyle.
 Gökyüzüne bir bak; evden de aynı gökyüzü görünüyor.
-Döndüğünde ilk ne yiyeceğini şimdiden düşün.
+Birlikte yiyeceğimiz ilk menüyü sen seç.
 Su içmeyi unutma.
 Küçük bir şeye gül, gün güzelleşsin.
 Sabreden derviş muradına ermiş.
@@ -423,5 +423,5 @@ Bugün yeni bir kelime öğren.
 Ayaklarını sıcak tut, üşütme.
 Aklındaki güzel bir anıyı günlüğe yaz.
 Evdekilere bir mesaj bırak, sevinecekler.
-Her şey vaktiyle. Seninki de geliyor.
+Bugün bir arkadaşına bilmece sor.
 `);

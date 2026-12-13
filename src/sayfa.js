@@ -42,7 +42,7 @@ export const baglanti = (tus, hedef, ad) =>
   `<p class="m"><a href="${kacis(hedef)}" accesskey="${tus}">${tus} ${kacis(ad)}</a></p>\n`;
 
 const STIL =
-  'body{margin:0;background:#fff;color:#000;font:15px/1.35 sans-serif}' +
+  'body{margin:0;word-wrap:break-word;background:#fff;color:#000;font:15px/1.35 sans-serif}' +
   'h1{margin:0;padding:5px 6px;background:#00525c;color:#fff;font-size:17px}' +
   'h2{margin:0 0 2px;font-size:15px}' +
   'div{padding:6px;border-bottom:1px solid #999}' +
@@ -68,7 +68,19 @@ const STIL =
  * geri: [adres, ad] üst bölüm bağlantısı. yenile: 5 tuşuyla yenileme sunulsun mu
  * (5'i başka işe kullanan sayfalar kapatır).
  */
-export function sayfa({ baslik, adres, icerik, zaman = '', geri, yenile = true, anaYok = false }) {
+export function sayfa({
+  baslik,
+  adres,
+  icerik,
+  zaman = '',
+  geri,
+  yenile = true,
+  anaYok = false,
+  ekran = '000',
+  misafir = false,
+}) {
+  const ana = misafir ? '/kulup' : '/';
+  if (misafir && (!geri || geri[0] === '/')) geri = ['/kulup', 'Kulüp'];
   let menu = '';
   if (yenile) {
     // "y" değeri, telefonun eski sayfayı önbellekten göstermesini önler
@@ -79,14 +91,14 @@ export function sayfa({ baslik, adres, icerik, zaman = '', geri, yenile = true, 
   }
   if (adres.pathname !== '/') {
     menu += baglanti('#', geri?.[0] ?? '/', geri ? `Geri: ${geri[1]}` : 'Geri');
-    if (!anaYok) menu += baglanti('0', '/', 'Ana sayfa');
+    if (!anaYok) menu += baglanti('0', ana, misafir ? 'Kulüp' : 'Ana sayfa');
   }
 
   // Uzun sayfalarda aşağı inmeden geri dönebilmek için üstte de bağlantı durur
   const ust =
     adres.pathname === '/'
       ? ''
-      : `<div class="u"><a href="${kacis(geri?.[0] ?? '/')}">&lt; Geri</a> | <a href="/">Ana sayfa</a></div>\n`;
+      : `<div class="u"><a href="${kacis(geri?.[0] ?? '/')}">&lt; Geri</a> | <a href="${ana}">${misafir ? 'Kulüp' : 'Ana sayfa'}</a></div>\n`;
 
   return `<!DOCTYPE html>
 <html lang="tr">
@@ -95,12 +107,14 @@ export function sayfa({ baslik, adres, icerik, zaman = '', geri, yenile = true, 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>${kacis(baslik)}</title>
-<style>${STIL}</style>
+<style>${STIL}input[type=submit],select{max-width:100%;white-space:normal;font-size:15px}form{margin:4px}input[type=text],input:not([type]){max-width:90%}.sd{width:100%;table-layout:fixed}.sd td{width:auto}.x{width:100%;table-layout:fixed}.x td{width:auto}
+${ekran[0] === '1' ? 'body,.u{background:#10191c;color:#fff}td b[style]{color:#000}a{color:#9ddcff}.k{color:#d1e2e6}' : ''}
+${ekran[1] === '1' ? 'body,h1,h2,.m a,input,textarea{font-size:19px}.k{font-size:16px}' : ''}</style>
 </head>
 <body bgcolor="#ffffff" text="#000000" link="#0033a0">
 <h1>${kacis(baslik)}</h1>
 ${ust}${icerik}
-${zaman ? `<div class="k">Güncellendi: ${kacis(zaman)}</div>\n` : ''}${menu}</body>
+${zaman ? `<div class="k">Güncellendi: ${kacis(zaman)}</div>\n` : ''}${menu}${adres.pathname === '/' && baslik === 'Gündem' ? '<div class="k">Site güncellemesi<br>13 Aralık 2026</div>' : ''}</body>
 </html>
 `;
 }

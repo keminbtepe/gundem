@@ -1,30 +1,68 @@
+import { kulupIstegi, kulupOzeti } from './kulup.js';
+export { Kulup } from './kulup.js';
+import { futbol } from './futbol.js';
+import { kilavuz, yardim, satir, ayarlar } from './rehber.js';
+import { mini } from './mini.js';
+import { kariyer } from './kariyer.js';
+import { kitap, karisik } from './kitap.js';
+import { kapisma } from './kapisma.js';
 import { gunlukSayfasi, kimler, mesajSayfasi, yaz } from './kayit.js';
 import { bilmece, fikra, hikaye, hoca, rastgele, sozcuk, surpriz, tefrika, yarisma } from './okuma.js';
 import { asmaca, hafiza, iki048, mayin, onbes, sudoku, tahmin } from './oyunlar.js';
 import { xoxSayfasi } from './xox.js';
 import { girisDenetle } from './giris.js';
 import {
-  HABER_BOLUMLERI, altinAl, depremAl, dovizAl, haberAl, havaAl, makaleAl, tarihAl, trendAl, xAl,
+  HABER_BOLUMLERI,
+  altinAl,
+  depremAl,
+  dovizAl,
+  haberAl,
+  havaAl,
+  makaleAl,
+  tarihAl,
+  trendAl,
+  xAl,
 } from './kaynaklar.js';
 import { baglanti, kacis, kisalt, parcala, sayfa, zamanYaz } from './sayfa.js';
 
 const ALINAMADI = '<div>Şu an alınamadı. Biraz sonra 5 tuşuyla yenileyin.</div>';
 // Bir haber parçasında yaklaşık en fazla bu kadar harf gösterilir
-const PARCA = 4000;
+const PARCA = 1500;
 
 const DURUM = {
-  0: 'Açık', 1: 'Az bulutlu', 2: 'Parçalı bulutlu', 3: 'Kapalı', 45: 'Sisli', 48: 'Kırağılı sis',
-  51: 'Hafif çisenti', 53: 'Çisenti', 55: 'Yoğun çisenti', 56: 'Donan çisenti', 57: 'Donan çisenti',
-  61: 'Hafif yağmur', 63: 'Yağmur', 65: 'Kuvvetli yağmur', 66: 'Donan yağmur', 67: 'Donan yağmur',
-  71: 'Hafif kar', 73: 'Kar', 75: 'Yoğun kar', 77: 'Kar taneleri', 80: 'Hafif sağanak',
-  81: 'Sağanak', 82: 'Kuvvetli sağanak', 85: 'Kar sağanağı', 86: 'Yoğun kar sağanağı',
-  95: 'Gök gürültülü fırtına', 96: 'Dolulu fırtına', 99: 'Dolulu fırtına',
+  0: 'Açık',
+  1: 'Az bulutlu',
+  2: 'Parçalı bulutlu',
+  3: 'Kapalı',
+  45: 'Sisli',
+  48: 'Kırağılı sis',
+  51: 'Hafif çisenti',
+  53: 'Çisenti',
+  55: 'Yoğun çisenti',
+  56: 'Donan çisenti',
+  57: 'Donan çisenti',
+  61: 'Hafif yağmur',
+  63: 'Yağmur',
+  65: 'Kuvvetli yağmur',
+  66: 'Donan yağmur',
+  67: 'Donan yağmur',
+  71: 'Hafif kar',
+  73: 'Kar',
+  75: 'Yoğun kar',
+  77: 'Kar taneleri',
+  80: 'Hafif sağanak',
+  81: 'Sağanak',
+  82: 'Kuvvetli sağanak',
+  85: 'Kar sağanağı',
+  86: 'Yoğun kar sağanağı',
+  95: 'Gök gürültülü fırtına',
+  96: 'Dolulu fırtına',
+  99: 'Dolulu fırtına',
 };
 const durum = (kod) => DURUM[kod] ?? 'Bilinmiyor';
 const derece = (sayi) => (Number.isFinite(sayi) ? `${Math.round(sayi)}°` : '-');
 
 const gunAdi = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', weekday: 'long' });
-const ayGun = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', month: '2-digit', day: '2-digit' });
 const gunAy = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
 
 // Open-Meteo saati Türkiye saatiyle ve saat dilimi eki olmadan verir
@@ -37,7 +75,11 @@ const OKUMA = ['/okuma', 'Hikâye ve fıkra'];
 const liste = (satirlar) => satirlar.map(([tus, hedef, ad]) => baglanti(tus, hedef, ad)).join('');
 
 /** Hava durumu gösterilecek yer; ortam ayarı yoksa Ankara. */
-const konum = (env) => ({ ad: env.SEHIR || 'Ankara', enlem: Number(env.ENLEM) || 39.93, boylam: Number(env.BOYLAM) || 32.86 });
+const konum = (env) => ({
+  ad: env.SEHIR || 'Ankara',
+  enlem: Number(env.ENLEM) || 39.93,
+  boylam: Number(env.BOYLAM) || 32.86,
+});
 
 const ayYil = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
@@ -66,7 +108,14 @@ export function takvim(hedef, simdi = Date.now()) {
   }
   const satirlar = [];
   while (hucreler.length) {
-    satirlar.push('<tr>' + hucreler.splice(0, 7).map((g) => `<td>${g}</td>`).join('') + '</tr>');
+    satirlar.push(
+      '<tr>' +
+        hucreler
+          .splice(0, 7)
+          .map((g) => `<td>${g}</td>`)
+          .join('') +
+        '</tr>',
+    );
   }
   const kalan = geriSayim(hedef, simdi);
   return {
@@ -78,26 +127,30 @@ ${satirlar.join('')}</table>${gecerli ? `<div>Hedef <b>${gunAy.format(new Date(`
   };
 }
 
-async function anaSayfa(soru, { env }) {
+async function anaSayfa(soru, { env, istek }) {
   const yer = konum(env);
-  const hava = await havaAl(yer);
+  const [hava, haber] = await Promise.all([havaAl(yer), kulupOzeti(istek, env).catch(() => '')]);
   const sayac = geriSayim(env.HEDEF);
   const ozet = hava
     ? `<div><b>${kacis(yer.ad)} ${derece(hava.current.temperature_2m)}C</b>, ${durum(hava.current.weather_code).toLocaleLowerCase('tr')}</div>`
     : ALINAMADI;
   const menu = liste([
-    ['1', '/hava', 'Hava durumu'],
-    ['2', '/gundem', 'Haberler'],
-    ['3', '/trend', 'En çok arananlar'],
+    ['1', '/gundem', 'Haberler'],
+    ['2', '/futbol', 'Futbol'],
+    ['3', '/kulup', 'Arkadaşlarla oyna'],
     ['4', '/mesaj', 'Mesajlaşma'],
     ['6', '/oyun', 'Oyunlar'],
     ['7', '/album', 'Fotoğraflar'],
-    ['8', '/okuma', 'Hikâye ve fıkra'],
-    ['9', '/diger', 'Döviz, deprem, X ve diğer'],
-    ['*', '/gunluk', 'Günlük'],
-    ['#', '/rehber', 'Nasıl kullanılır?'],
+    ['8', '/okuma', 'Oku ve eğlen'],
+    ['9', '/diger', 'Diğer'],
+    ['*', '/sikildim', 'Canım sıkıldı'],
+    ['#', '/ayar', 'Profil ve ayarlar'],
   ]);
-  return { baslik: 'Gündem', icerik: `${baglanti('0', '/takvim', sayac ? 'Takvim - ' + sayac : 'Takvim')}${ozet}\n${menu}`, zaman: hava ? havaZamani(hava) : '' };
+  return {
+    baslik: 'Gündem',
+    icerik: `${baglanti('0', '/takvim', sayac ? 'Takvim - ' + sayac : 'Takvim')}${ozet}${haber}\n${menu}${satir('/kilavuz', 'Nasıl oynanır?')}${satir('/hava', 'Hava durumu')}${satir('/gunluk', 'Günlük')}${satir('/trend', 'En çok arananlar')}`,
+    zaman: hava ? havaZamani(hava) : '',
+  };
 }
 
 async function havaSayfasi(soru, { env }) {
@@ -127,10 +180,14 @@ async function haberListesi(bolum) {
   const haber = await haberAl(bolum);
   // Diğer bölümlere geçiş bağlantıları listenin üstünde durur
   const bolumler = Object.entries(HABER_BOLUMLERI)
-    .filter(([k]) => k !== bolum)
+    .filter(([k]) => k !== bolum && k !== 'spor')
     .map(([k, v]) => `<a href="/${k}">${v.ad}</a>`)
     .join(' | ');
-  const ust = `<div>Diğer haberler: ${bolumler}</div>`;
+  const ust =
+    bolum === 'spor'
+      ? '<div>TRT Haber</div>'
+      : (bolum === 'gundem' ? baglanti('1', '/spor', 'Spor haberleri') : '') +
+        `<div>Diğer haberler: ${bolumler}</div>`;
   if (!haber) return { baslik: ad, icerik: `${ust}\n${ALINAMADI}`, geri };
 
   const liste = haber.liste
@@ -154,7 +211,7 @@ async function haberOku(soru) {
   const makale = await makaleAl(yol);
   if (!makale) return { baslik: 'Haber', icerik: ALINAMADI, geri };
 
-  const parcalar = parcala(makale.paragraflar);
+  const parcalar = parcala(makale.paragraflar, PARCA);
   const n = Math.min(Math.max(Number.parseInt(soru.get('s') ?? '1', 10) || 1, 1), parcalar.length);
   const bolumAdresi = (s) => `/oku?b=${bolum}&i=${sira}&h=${encodeURIComponent(yol)}&s=${s}`;
   const sonraki =
@@ -178,7 +235,11 @@ ${t.haber ? `<p>${kacis(kisalt(t.haber, 160))}</p>` : ''}
 ${t.arama ? `<p class="k">${kacis(t.arama)} arama</p>` : ''}</div>`,
     )
     .join('\n');
-  return { baslik: 'En çok arananlar', icerik: `<div class="k">Türkiye’de Google’da bugün en çok aranan konular</div>\n${icerik}`, zaman: trend.zaman ? zamanYaz(trend.zaman) : '' };
+  return {
+    baslik: 'En çok arananlar',
+    icerik: `<div class="k">Türkiye’de Google’da bugün en çok aranan konular</div>\n${icerik}`,
+    zaman: trend.zaman ? zamanYaz(trend.zaman) : '',
+  };
 }
 
 async function xSayfasi() {
@@ -196,39 +257,66 @@ async function dovizSayfasi() {
     .map((k) => `<div><h2>${k.ad}: ${tl(k.satis)} TL</h2><p class="k">Alış ${tl(k.alis)}</p></div>`)
     .join('\n');
   const usd = doviz.liste.find((k) => k.ad === 'Dolar');
-  const altin = ons && usd
-    ? `<div><h2>Gram altın: ${tl((ons / 31.1035) * usd.satis)} TL</h2><p class="k">Ons fiyatından hesaplandı, kuyumcuda farklıdır.</p></div>`
-    : '';
-  return { baslik: 'Döviz ve altın', geri: DIGER, icerik: `${kurlar}\n${altin}\n<div class="k">Merkez Bankası, ${kacis(doviz.tarih)}</div>` };
+  const altin =
+    ons && usd
+      ? `<div><h2>Gram altın: ${tl((ons / 31.1035) * usd.satis)} TL</h2><p class="k">Ons fiyatından hesaplandı, kuyumcuda farklıdır.</p></div>`
+      : '';
+  return {
+    baslik: 'Döviz ve altın',
+    geri: DIGER,
+    icerik: `${kurlar}\n${altin}\n<div class="k">Merkez Bankası, ${kacis(doviz.tarih)}</div>`,
+  };
 }
 
 async function depremSayfasi() {
   const depremler = await depremAl();
   const icerik = depremler
-    ? depremler.map((d) => `<div><b>${kacis(d.buyukluk)}</b> ${kacis(d.yer)}<p class="k">${zamanYaz(d.zaman)}</p></div>`).join('\n')
+    ? depremler
+        .map((d) => `<div><b>${kacis(d.buyukluk)}</b> ${kacis(d.yer)}<p class="k">${zamanYaz(d.zaman)}</p></div>`)
+        .join('\n')
     : ALINAMADI;
   return { baslik: 'Son depremler', icerik, geri: DIGER };
 }
 
-async function tarihSayfasi() {
-  const bugun = new Date();
-  const [ay, gun] = ayGun.format(bugun).split('-');
+async function tarihSayfasi(q) {
+  const tarih = new Date(Date.now() + 10800000);
+  const bugun = Date.UTC(2024, tarih.getUTCMonth(), tarih.getUTCDate());
+  const n = /^\d{1,3}$/.test(q.get('n')) ? Number(q.get('n')) % 366 : (bugun - Date.UTC(2024, 0, 1)) / 86400000;
+  const sec = new Date(Date.UTC(2024, 0, 1 + n));
+  const [ay, gun] = sec.toISOString().slice(5, 10).split('-');
   const olaylar = await tarihAl(ay, gun);
   const geri = OKUMA;
-  if (!olaylar) return { baslik: 'Tarihte bugün', icerik: ALINAMADI, geri };
+  const gezin = (b) =>
+    baglanti(4, '/tarih?n=' + ((n + 365) % 366), 'Dün') +
+    baglanti(6, '/tarih?n=' + ((n + 1) % 366), 'Ertesi gün') +
+    baglanti(1, '/tarih?n=' + Math.floor(Math.random() * 366), 'Rastgele gün') +
+    baglanti(2, '/tarih?n=' + n + (b ? '' : '&test=1'), b ? 'Olayları oku' : 'Hangi yıl?');
+  const test = q.has('test');
+  if (!olaylar) return { baslik: 'Tarih', icerik: ALINAMADI + gezin(test), geri };
   const icerik = olaylar
-    .map((o) => `<div><b>${kacis(o.year)}</b>: ${kacis(kisalt(o.text, 260))}</div>`)
-    .join('\n');
-  return { baslik: `Tarihte ${gunAy.format(bugun)}`, icerik, geri };
+    .map((o, i) => {
+      const acik = !test || String(i) === q.get('ac');
+      const yil = acik
+        ? '<b>' + kacis(o.year) + '</b>'
+        : '<a href="/tarih?n=' + n + '&amp;test=1&amp;ac=' + i + '#z' + i + '">Yılı gör</a>';
+      return '<div id="z' + i + '">' + yil + ' ' + kacis(kisalt(o.text, 260)) + '</div>';
+    })
+    .join('');
+  return {
+    baslik: gunAy.format(sec) + ' · Tarih',
+    icerik: gezin(test) + icerik + '<div class="k">Kaynak · Vikipedi, CC BY-SA</div>',
+    geri,
+  };
 }
 
 const menuSayfasi = (baslik, satirlar) => () => ({ baslik, icerik: liste(satirlar), yenile: false });
 
 const oyunMenusu = menuSayfasi('Oyunlar', [
+  ['5', '/mini', 'Mini oyunlar'],
   ['1', '/sudoku', 'Sudoku (sayı bulmaca)'],
   ['2', '/asmaca', 'Adam asmaca (kelime bul)'],
   ['3', '/xox', 'XOX (üçü yan yana)'],
-  ['4', '/mayin', 'Mayın tarlası'],
+  ['4', '/mayin', 'Gizli kareler'],
   ['6', '/2048', '2048 (sayı birleştir)'],
   ['7', '/onbes', '15 taş (sıraya diz)'],
   ['8', '/hafiza', 'Hafıza (eşini bul)'],
@@ -237,6 +325,8 @@ const oyunMenusu = menuSayfasi('Oyunlar', [
 ]);
 
 const okumaMenusu = menuSayfasi('Hikâye ve fıkra', [
+  ['5', '/sikildim', 'Canım sıkıldı'],
+  ['9', '/kitap', 'Okuma merkezi'],
   ['1', '/tefrika', 'Ömer Seyfettin hikâyeleri'],
   ['2', '/hikaye', 'Sonunu sen seç'],
   ['3', '/hoca', 'Nasreddin Hoca'],
@@ -262,9 +352,9 @@ function rehber() {
     ['Yön tuşları', 'Bağlantılar arasında gezer, onay tuşu açar'],
     ['0', 'Ana sayfa. Ana sayfada takvimi açar.'],
     ['5', 'Sayfayı yeniler, yeni haber ve mesajları getirir'],
-    ['#', 'Geri döner (ana sayfada bu rehberi açar)'],
+    ['#', 'Geri döner (ana sayfada ayarları açar)'],
     ['< Geri', 'Her sayfanın en üstünde de vardır'],
-    ['*', 'Yeni oyun; ana sayfada günlük'],
+    ['*', 'Yeni oyun; ana sayfada rastgele içerik'],
     ['Oyunlar', 'Çıkıp dönünce kaldığın yerden devam eder'],
     ['Albüm', '1 büyütür ve küçültür, 6 sonraki, 4 önceki'],
     ['1 - 9', 'Bağlantının başında yazan numara'],
@@ -277,7 +367,8 @@ function rehber() {
   ]
     .map(([tus, is]) => `<div><b>${kacis(tus)}</b>: ${is}</div>`)
     .join('\n');
-  const not = '<div class="k">Tuşlar çalışmazsa telefonunuz kısayolu desteklemiyordur; yön tuşlarıyla seçin.</div>';
+  const not =
+    '<div class="k">Tuşlar çalışmazsa telefonunuz kısayolu desteklemiyordur; yön tuşlarıyla seçin.</div>';
   return { baslik: 'Nasıl kullanılır?', icerik: `${satirlar}\n${not}`, yenile: false };
 }
 
@@ -371,6 +462,27 @@ const SAYFALAR = {
   '/diger': digerMenusu,
   '/rehber': rehber,
   '/oyun': oyunMenusu,
+  '/kapisma': kapisma,
+  '/kilavuz': kilavuz,
+  '/futbol': futbol,
+  '/ayar': ayarlar,
+  '/yenilik': () => ({
+    baslik: 'Yenilikler',
+    icerik:
+      '<div>13 Aralık 2026<p>Arkadaş odaları, turnuvalar, grup panosu, futbol takibi, mini oyunlar ve oyun rehberi eklendi.</p></div>' +
+      satir('/kilavuz', 'Kuralları oku'),
+  }),
+  '/son': (_, { istek }) => {
+    const adlar = sonListe(istek);
+    return {
+      baslik: 'Son açılanlar',
+      icerik: adlar.map((k) => satir('/' + k, bolumler[k])).join('') || '<div>Henüz kayıt yok.</div>',
+    };
+  },
+  '/sikildim': karisik,
+  '/kitap': kitap,
+  '/mini': mini,
+  '/kariyer': kariyer,
   '/sudoku': altinda(OYUN, sudoku),
   '/asmaca': oyun(asmaca),
   '/xox': oyun(xoxSayfasi),
@@ -393,6 +505,24 @@ const SAYFALAR = {
   '/album': album,
 };
 
+const bolumler = {
+  ...Object.fromEntries(Object.entries(yardim).map(([k, v]) => [k, v[0]])),
+  oyun: 'Oyunlar',
+  kulup: 'Kulüp',
+  futbol: 'Futbol',
+  mini: 'Mini oyunlar',
+  kariyer: 'Kariyerler',
+  kitap: 'Okuma merkezi',
+  gundem: 'Haberler',
+  okuma: 'Okuma',
+  spor: 'Spor',
+};
+const sonListe = (istek) =>
+  (istek.headers.get('cookie')?.match(/(?:^|;\s*)son=([a-z0-9,]+)/)?.[1] || '')
+    .split(',')
+    .filter((k) => Object.hasOwn(bolumler, k))
+    .slice(0, 6);
+
 const BASLIKLAR = {
   'content-type': 'text/html; charset=utf-8',
   'cache-control': 'private, no-store',
@@ -404,12 +534,38 @@ const YAZILABILIR = { '/mesaj': 'mesaj', '/gunluk': 'gunluk' };
 
 export default {
   async fetch(istek, env) {
-    const red = await girisDenetle(istek, env);
+    const rol = {};
+    const red = await girisDenetle(istek, env, rol);
     if (red) return red;
 
     const url = new URL(istek.url);
     const yol = url.pathname.replace(/(.)\/+$/, '$1');
 
+    const ekran = istek.headers.get('cookie')?.match(/(?:^|;\s*)ekran=([01]{3})/)?.[1] || '000';
+    if (yol === '/kulup' && ['GET', 'POST', 'HEAD'].includes(istek.method)) {
+      if (url.searchParams.get('s') === 'ozet')
+        return new Response(null, { status: 303, headers: { location: '/kulup' } });
+      const v = await kulupIstegi(istek, env).catch(() => ({
+        hata: 'Kulübe ulaşılamadı. Biraz sonra tekrar dene.',
+      }));
+      if (v.don)
+        return new Response(null, { status: 303, headers: { location: v.don, 'cache-control': 'no-store' } });
+      const h = new Headers(BASLIKLAR);
+      if (v.cerez) h.set('set-cookie', v.cerez);
+      const veri = v.hata
+        ? {
+            baslik: 'Kulüp',
+            icerik:
+              '<div>' +
+              kacis(v.hata) +
+              '</div>' +
+              satir('/kulup?s=ben', 'Oyunlarım') +
+              satir('/kulup', 'Kulübe dön'),
+            yenile: false,
+          }
+        : v;
+      return new Response(sayfa({ ...veri, adres: url, ekran, ...rol }), { headers: h });
+    }
     if (istek.method === 'POST' && Object.hasOwn(YAZILABILIR, yol) && env.KAYIT) {
       const kaynak = istek.headers.get('origin');
       if (kaynak && kaynak !== url.origin) {
@@ -440,6 +596,33 @@ export default {
 
     const basliklar = new Headers(BASLIKLAR);
     if (veri.cerez) basliklar.set('set-cookie', veri.cerez);
-    return new Response(sayfa({ ...veri, adres: url }), { status: bul ? 200 : 404, headers: basliklar });
+    const k = yol.slice(1);
+    if (Object.hasOwn(yardim, k)) {
+      veri.icerik =
+        '<div class="k">' +
+        yardim[k][1] +
+        ' <a href="/kilavuz?k=' +
+        k +
+        '">Nasıl oynanır?</a></div>' +
+        veri.icerik;
+    }
+    if (yol === '/oyun')
+      veri.icerik =
+        satir('/kariyer', 'Kariyer oyunları') +
+        satir('/kulup', 'Arkadaşlarla oyna') +
+        satir('/kapisma', 'Kodlu kapışma') +
+        veri.icerik +
+        satir('/kilavuz', 'Nasıl oynanır?');
+    if (yol === '/kapisma') veri.icerik = satir('/kulup', 'Kulübe gir') + satir('/futbol', 'Futbol') + veri.icerik;
+    if (yol === '/ayar') veri.icerik = satir('/kulup?s=profil', 'Oyuncu profilim') + veri.icerik;
+    if (Object.hasOwn(bolumler, k)) {
+      const son = [k, ...sonListe(istek).filter((x) => x !== k)].slice(0, 6);
+      basliklar.append('set-cookie', 'son=' + son.join(',') + '; Path=/; Max-Age=2592000; SameSite=Lax');
+    }
+    if (ekran[2] === '1') veri.icerik = veri.icerik.replace(/<img [^>]+>/g, '');
+    return new Response(sayfa({ ...rol, ekran, ...veri, adres: url }), {
+      status: bul ? 200 : 404,
+      headers: basliklar,
+    });
   },
 };

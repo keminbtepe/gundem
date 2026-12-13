@@ -16,7 +16,13 @@ async function esit(a, b) {
  * tahmin edilemez, yani deneme yalnız hız sınırlı giriş formundan yapılabilir.
  */
 async function cerezDegeri(env) {
-  const gizli = await crypto.subtle.importKey('raw', metinBayt(env.ANAHTAR), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const gizli = await crypto.subtle.importKey(
+    'raw',
+    metinBayt(env.ANAHTAR),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
   return onaltilik(await crypto.subtle.sign('HMAC', gizli, metinBayt(env.KOD)));
 }
 
@@ -58,12 +64,55 @@ ${mesaj ? `<p><b>${kacis(mesaj)}</b></p>` : ''}
  * Giriş yapılmışsa null, değilse dönülecek yanıt: kod formu ya da
  * doğru koddan sonra çerez veren yönlendirme.
  */
-export async function girisDenetle(istek, env) {
+const misafirYollari = new Set([
+  '/kapisma',
+  '/kulup',
+  '/futbol',
+  '/spor',
+  '/kilavuz',
+  '/rehber',
+  '/ayar',
+  '/mini',
+  '/kariyer',
+  '/oyun',
+  '/oku',
+  '/xox',
+  '/sudoku',
+  '/mayin',
+  '/2048',
+  '/onbes',
+  '/hafiza',
+  '/tahmin',
+  '/asmaca',
+  '/yarisma',
+  '/kitap',
+  '/sikildim',
+  '/okuma',
+  '/tefrika',
+  '/hikaye',
+  '/fikra',
+  '/hoca',
+  '/bilmece',
+  '/rastgele',
+  '/tarih',
+  '/son',
+  '/yenilik',
+  '/gundem',
+  '/turkiye',
+  '/dunya',
+  '/teknoloji',
+  '/yasam',
+  '/ekonomi',
+  '/kultur',
+]);
+export async function girisDenetle(istek, env, rol = {}) {
   const url = new URL(istek.url);
   // Kod ve anahtar tanımlanmamışsa site kapalı kalır
   if (!env?.KOD || !env.ANAHTAR) return girisSayfasi(url, '/', 'Giriş kodu tanımlı değil.', 503);
 
   const beklenen = await cerezDegeri(env);
+  const misafirAcik = env.OYUN_KODU && env.OYUN_KODU !== env.KOD;
+  const oyunImzasi = () => cerezDegeri({ ANAHTAR: env.ANAHTAR + ':arkadas', KOD: env.OYUN_KODU });
 
   if (url.pathname === '/giris' && istek.method === 'POST') {
     const donus = donusAdresi(url.searchParams.get('d'), url);
@@ -71,15 +120,25 @@ export async function girisDenetle(istek, env) {
       return girisSayfasi(url, donus, 'Çok fazla deneme. Bir dakika sonra deneyin.', 429);
     }
     const girilen = (await istek.formData().catch(() => null))?.get('kod');
-    if (typeof girilen !== 'string' || !(await esit(girilen.trim(), env.KOD))) {
+    const kod = typeof girilen === 'string' ? girilen.trim() : '';
+    const misafir = misafirAcik && (await esit(kod, env.OYUN_KODU));
+    if (!misafir && !(await esit(kod, env.KOD))) {
       return girisSayfasi(url, donus, 'Kod yanlış.');
     }
     const guvenli = url.protocol === 'https:' ? '; Secure' : '';
     return new Response(null, {
       status: 303,
       headers: {
-        location: donus,
-        'set-cookie': `giris=${beklenen}; Path=/; Max-Age=${CEREZ_SURESI}; HttpOnly; SameSite=Lax${guvenli}`,
+        location: misafir
+          ? misafirYollari.has(donus.split('?')[0])
+            ? donus
+            : donus === '/'
+              ? '/kulup'
+              : '/kapisma'
+          : donus,
+        'set-cookie': misafir
+          ? `rakip=${await oyunImzasi()}; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax${guvenli}`
+          : `giris=${beklenen}; Path=/; Max-Age=${CEREZ_SURESI}; HttpOnly; SameSite=Lax${guvenli}`,
         'cache-control': 'no-store',
       },
     });
@@ -87,5 +146,12 @@ export async function girisDenetle(istek, env) {
 
   const cerez = (istek.headers.get('cookie') ?? '').match(/(?:^|;\s*)giris=([0-9a-f]{64})/)?.[1];
   if (cerez && (await esit(cerez, beklenen))) return null;
+  if (misafirAcik && misafirYollari.has(url.pathname)) {
+    const rakip = istek.headers.get('cookie')?.match(/(?:^|;\s*)rakip=([0-9a-f]{64})/)?.[1];
+    if (rakip && (await esit(rakip, await oyunImzasi()))) {
+      rol.misafir = true;
+      return null;
+    }
+  }
   return girisSayfasi(url, donusAdresi(url.pathname + url.search, url));
 }

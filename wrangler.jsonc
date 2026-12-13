@@ -6,6 +6,8 @@
   "preview_urls": false,
   // Her istek önce koddan geçer; fotoğraflar girişsiz açılamaz
   "assets": { "directory": "./foto", "binding": "FOTO", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "KULUP", "class_name": "Kulup" }] },
+  "migrations": [{ "tag": "kulup-v1", "new_sqlite_classes": ["Kulup"] }],
   // Mesajlar ve günlük burada tutulur
   "kv_namespaces": [{ "binding": "KAYIT" }],
   // Giriş denemesi sınırları: adres başına ve toplam

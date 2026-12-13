@@ -10,6 +10,7 @@ const DOVIZ_URL = 'https://www.tcmb.gov.tr/kurlar/today.xml';
 const TARIH_URL = 'https://api.wikimedia.org/feed/v1/wikipedia/tr/onthisday/events/';
 
 export const HABER_BOLUMLERI = {
+  spor: { ad: 'Spor haberleri', yol: 'spor_articles.rss' },
   gundem: { ad: 'Son haberler', yol: 'sondakika.rss' },
   turkiye: { ad: 'Türkiye', yol: 'turkiye_articles.rss' },
   dunya: { ad: 'Dünya', yol: 'dunya_articles.rss' },
@@ -85,9 +86,9 @@ function enYeni(bloklar) {
   return zamanlar.length ? new Date(Math.max(...zamanlar)) : null;
 }
 
-export function haberCoz(xml) {
+export function haberCoz(xml, bolum) {
   const bloklar = ogeler(xml)
-    .filter((b) => temizle(alan(b, 'category')) !== 'Spor')
+    .filter((b) => bolum === 'spor' || temizle(alan(b, 'category')) !== 'Spor')
     .slice(0, 12);
   const liste = bloklar
     .map((b) => {
@@ -184,7 +185,7 @@ export const havaAl = ({ enlem, boylam }) =>
   });
 
 export const haberAl = (bolum) =>
-  guvenli(async () => haberCoz(await metinAl(TRT + HABER_BOLUMLERI[bolum].yol, KISA)));
+  guvenli(async () => haberCoz(await metinAl(TRT + HABER_BOLUMLERI[bolum].yol, KISA), bolum));
 
 export const makaleAl = (yol) =>
   guvenli(async () => {
