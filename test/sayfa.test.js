@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { SUDOKULAR } from '../src/bulmacalar.js';
 import { HIKAYELER } from '../src/hikayeler.js';
 import { BILMECELER, SORULAR, SOZCUKLER } from '../src/icerik.js';
-import worker from '../src/index.js';
+import worker, { geriSayim, takvim } from '../src/index.js';
 import { haberCoz, makaleCoz, tefrikaCoz, temizle, trendCoz, xCoz } from '../src/kaynaklar.js';
 import { kaydir, kaydirTas } from '../src/oyunlar.js';
 import { parcala } from '../src/sayfa.js';
@@ -42,7 +42,7 @@ const SAYFALAR = [
 ];
 
 test('girişsiz hiçbir adres açılmaz', async () => {
-  for (const yol of [...SAYFALAR, '/foto?f=1', '/1.jpg']) {
+  for (const yol of [...SAYFALAR, '/takvim', '/mini/1.jpg', '/foto?f=1&b=1', '/foto?f=1', '/1.jpg']) {
     assert.match(await (await iste(yol, { girisli: false })).text(), /name="kod"/, yol);
   }
   const red = await gonder('/mesaj', { metin: 'izinsiz' });
@@ -144,10 +144,10 @@ test('içerik listeleri eksiksiz', () => {
   }
 });
 
-test('albüm http üzerinden fotoğraf vermez', async () => {
+test('girişli kullanıcı HTTP ve HTTPS üzerinden fotoğraf açar', async () => {
   const ortam = { ...env, FOTO: { fetch: async () => new Response('x') } };
   assert.equal((await iste('/foto?f=1', { ortam })).status, 200);
-  assert.equal((await iste('/foto?f=1', { ortam, taban: 'http://deneme' })).status, 404);
+  assert.equal((await iste('/foto?f=1', { ortam, taban: 'http://deneme' })).status, 200);
 });
 
 test('bilinmeyen adres 404 döner', async () => {
@@ -165,6 +165,54 @@ test('gönderen seçimi hatırlanır', async () => {
   const cerez = await cerezAl();
   const yanit = await gonder('/mesaj', { kim: 'Arkadaş', metin: 'merhaba' }, { basliklar: { cookie: cerez } });
   const kim = yanit.headers.get('set-cookie').split(';')[0];
-  const govde = await (await worker.fetch(new Request('https://deneme/mesaj', { headers: { cookie: `${cerez}; ${kim}` } }), env)).text();
+  const govde = await (await worker.fetch(new Request('https://deneme/mesaj?yaz=1', { headers: { cookie: `${cerez}; ${kim}` } }), env)).text();
   assert.match(govde, /value="Arkadaş" checked/);
+});
+
+test('sayaç Türkiye gece yarısında değişir ve ertesi gün kalkar', () => {
+  const hedef = '2027-03-20';
+  assert.equal(geriSayim(hedef, Date.parse('2027-03-03T10:00Z')), '17 gün kaldı');
+  assert.equal(geriSayim(hedef, Date.parse('2027-03-19T20:59:59Z')), '1 gün kaldı');
+  assert.equal(geriSayim(hedef, Date.parse('2027-03-19T21:00Z')), 'Bugün!');
+  assert.equal(geriSayim(hedef, Date.parse('2027-03-20T20:59Z')), 'Bugün!');
+  assert.equal(geriSayim(hedef, Date.parse('2027-03-20T21:00Z')), '');
+  assert.equal(geriSayim(undefined), '');
+  assert.equal(geriSayim('yarın'), '');
+});
+
+test('mesajlar önce okunur, 1 ile yazılır ve boş gönderim forma döner', async () => {
+  const liste = await (await iste('/mesaj')).text();
+  assert.match(liste, /href="\/mesaj\?yaz=1" accesskey="1"/);
+  assert.doesNotMatch(liste, /textarea name/);
+  const form = await (await iste('/mesaj?ok=0')).text();
+  assert.match(form, /Boş yazı/);
+  assert.match(form, /textarea name="metin"/);
+});
+
+test('HTTP albümünde mini JPEG kullanılır ve girişsiz fotoğraf verilmez', async () => {
+  const yollar = [];
+  const ortam = { ...env, FOTO: { fetch: async r => {
+    yollar.push(new URL(r.url).pathname);
+    return new Response('x');
+  } } };
+  const ayar = { taban: 'http://deneme', ortam };
+  const sayfa = await (await iste('/album?f=3', ayar)).text();
+  assert.match(sayfa, /<img src="\/foto\?f=3"/);
+  assert.doesNotMatch(sayfa, /https:/);
+  assert.match(await (await iste('/foto?f=3', { ...ayar, girisli: false })).text(), /name="kod"/);
+  await iste('/foto?f=3', ayar);
+  assert.equal(yollar.at(-1), '/mini/3.jpg');
+  await iste('/foto?f=3&b=1', ayar);
+  assert.equal(yollar.at(-1), '/3.jpg');
+});
+
+test('takvim bugünü ve hedefi gösterir', () => {
+  const { baslik, icerik } = takvim('2027-03-20', Date.parse('2027-03-02T21:00Z'));
+  assert.equal(baslik, 'Mart 2027');
+  assert.match(icerik, /17 gün kaldı/);
+  assert.match(icerik, /<tr><td><s>1<\/s>/);
+  assert.match(icerik, /#ffdd00">3</);
+  assert.match(icerik, /#a5e7db">20</);
+  assert.match(icerik, /<td>31<\/td>/);
+  assert.doesNotMatch(takvim(undefined).icerik, /Hedef|gün kaldı|NaN|undefined/);
 });

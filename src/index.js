@@ -39,12 +39,51 @@ const liste = (satirlar) => satirlar.map(([tus, hedef, ad]) => baglanti(tus, hed
 /** Hava durumu gösterilecek yer; ortam ayarı yoksa Ankara. */
 const konum = (env) => ({ ad: env.SEHIR || 'Ankara', enlem: Number(env.ENLEM) || 39.93, boylam: Number(env.BOYLAM) || 32.86 });
 
+const ayYil = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const TARIH = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Hedef "YYYY-AA-GG" biçimindedir; boşsa ya da geçtiyse sayaç gösterilmez. */
+export function geriSayim(hedef, simdi = Date.now()) {
+  if (!TARIH.test(hedef ?? '')) return '';
+  const kalan = Math.ceil((Date.parse(`${hedef}T00:00:00+03:00`) - simdi) / 86400000);
+  if (!(kalan >= 0)) return '';
+  return kalan === 0 ? 'Bugün!' : kalan + ' gün kaldı';
+}
+
+/** Hedefin bulunduğu ayı, hedef yoksa içinde bulunulan ayı gösterir. */
+export function takvim(hedef, simdi = Date.now()) {
+  const bugun = new Date(simdi + 3 * 3600000).toISOString().slice(0, 10);
+  const gecerli = TARIH.test(hedef ?? '') && Boolean(Date.parse(hedef));
+  const ay = (gecerli ? hedef : bugun).slice(0, 7);
+  const [yil, sira] = ay.split('-').map(Number);
+  const hucreler = Array((new Date(Date.UTC(yil, sira - 1, 1)).getUTCDay() + 6) % 7).fill('');
+  const gunSayisi = new Date(Date.UTC(yil, sira, 0)).getUTCDate();
+  for (let gun = 1; gun <= gunSayisi; gun++) {
+    const tarih = `${ay}-${String(gun).padStart(2, '0')}`;
+    const metin = tarih < bugun ? `<s>${gun}</s>` : gun;
+    const renk = tarih === bugun ? '#ffdd00' : tarih === hedef ? '#a5e7db' : '';
+    hucreler.push(renk ? `<b style="display:block;background:${renk}">${metin}</b>` : metin);
+  }
+  const satirlar = [];
+  while (hucreler.length) {
+    satirlar.push('<tr>' + hucreler.splice(0, 7).map((g) => `<td>${g}</td>`).join('') + '</tr>');
+  }
+  const kalan = geriSayim(hedef, simdi);
+  return {
+    baslik: ayYil.format(new Date(Date.UTC(yil, sira - 1, 1))),
+    icerik: `<div>Bugün ${gunAy.format(new Date(simdi))}${kalan && `<br><b>${kalan}</b>`}</div>
+<table width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;line-height:2;text-align:center">
+<tr><th>Pt</th><th>Sa</th><th>Ça</th><th>Pe</th><th>Cu</th><th>Ct</th><th>Pa</th></tr>
+${satirlar.join('')}</table>${gecerli ? `<div>Hedef <b>${gunAy.format(new Date(`${hedef}T12:00:00+03:00`))}</b></div>` : ''}`,
+  };
+}
+
 async function anaSayfa(soru, { env }) {
   const yer = konum(env);
   const hava = await havaAl(yer);
+  const sayac = geriSayim(env.HEDEF);
   const ozet = hava
-    ? `<div><span class="d">${derece(hava.current.temperature_2m)}C</span>
-<p>${kacis(yer.ad)}, ${durum(hava.current.weather_code).toLocaleLowerCase('tr')}</p></div>`
+    ? `<div><b>${kacis(yer.ad)} ${derece(hava.current.temperature_2m)}C</b>, ${durum(hava.current.weather_code).toLocaleLowerCase('tr')}</div>`
     : ALINAMADI;
   const menu = liste([
     ['1', '/hava', 'Hava durumu'],
@@ -58,7 +97,7 @@ async function anaSayfa(soru, { env }) {
     ['*', '/gunluk', 'Günlük'],
     ['#', '/rehber', 'Nasıl kullanılır?'],
   ]);
-  return { baslik: 'Gündem', icerik: `${ozet}\n${menu}`, zaman: hava ? havaZamani(hava) : '' };
+  return { baslik: 'Gündem', icerik: `${baglanti('0', '/takvim', sayac ? 'Takvim - ' + sayac : 'Takvim')}${ozet}\n${menu}`, zaman: hava ? havaZamani(hava) : '' };
 }
 
 async function havaSayfasi(soru, { env }) {
@@ -221,7 +260,7 @@ const digerMenusu = menuSayfasi('Diğer', [
 function rehber() {
   const satirlar = [
     ['Yön tuşları', 'Bağlantılar arasında gezer, onay tuşu açar'],
-    ['0', 'Ana sayfa'],
+    ['0', 'Ana sayfa. Ana sayfada takvimi açar.'],
     ['5', 'Sayfayı yeniler, yeni haber ve mesajları getirir'],
     ['#', 'Geri döner (ana sayfada bu rehberi açar)'],
     ['< Geri', 'Her sayfanın en üstünde de vardır'],
@@ -233,7 +272,7 @@ function rehber() {
     ['Sudoku', 'Noktayı seç, sonra sayının tuşuna bas'],
     ['XOX', '1-9 karelerdir'],
     ['2048 ve 15 taş', '2 yukarı, 4 sola, 6 sağa, 8 aşağı'],
-    ['Mesajlaşma', 'Yazan kim, onu seç; kutuya yaz, Gönder’i seç'],
+    ['Mesajlaşma', '1 ile yaz. Adını seç, mesajını yaz ve Gönder’e bas. 5 ile mesajları yenile.'],
     ['Günlük', 'Gününü yaz, sonra okuyabilirsin'],
   ]
     .map(([tus, is]) => `<div><b>${kacis(tus)}</b>: ${is}</div>`)
@@ -244,14 +283,9 @@ function rehber() {
 
 const fotoIstegi = (env, url, n) => env.FOTO.fetch(new Request(new URL(`/${n}.jpg`, url)));
 
-// Fotoğraflar yalnız şifreli bağlantıda gösterilir
-const guvenliBaglanti = (url) => url.protocol === 'https:' || url.hostname === 'localhost';
-
+// Albüm ve JPEG istekleri aynı giriş denetiminden geçer.
 async function album(soru, { env, url }) {
   const baslik = 'Albüm';
-  if (!guvenliBaglanti(url)) {
-    return { baslik, icerik: '<div>Albüm yalnız https adresinde açılır.</div>', yenile: false };
-  }
   const n = Math.max(Number.parseInt(soru.get('f') ?? '1', 10) || 1, 1);
   const varMi = async (i) => Boolean(env.FOTO) && (await fotoIstegi(env, url, i)).ok;
   if (!(await varMi(n))) return { baslik, icerik: '<div>Albümde fotoğraf yok.</div>', yenile: false };
@@ -262,13 +296,11 @@ async function album(soru, { env, url }) {
     baglanti('1', buyuk ? `/album?f=${n}` : `/album?f=${n}&b=1`, buyuk ? 'Küçült' : 'Büyüt') +
     ((await varMi(n + 1)) ? baglanti('6', `/album?f=${n + 1}${ek}`, 'Sonraki') : '') +
     (n > 1 ? baglanti('4', `/album?f=${n - 1}${ek}`, 'Önceki') : '');
-  // Küçük hali ekrana bire bir oturur; büyük hali sayfada kaydırılarak incelenir
-  const resim = buyuk
-    ? `<img src="/foto?f=${n}&amp;b=1" width="480" style="max-width:none" alt="Fotoğraf ${n}">`
-    : `<a href="/album?f=${n}&amp;b=1"><img src="/foto?f=${n}" width="240" alt="Fotoğraf ${n}"></a>`;
+  const adres = `/foto?f=${n}${ek}`;
+  const resim = `<img src="${kacis(adres)}" alt="Fotoğraf ${n}"${buyuk ? ' style="max-width:none"' : ''}>`;
   return {
     baslik,
-    icerik: `${resim}<div class="k">Fotoğraf ${n}</div>\n${gecis}`,
+    icerik: `${resim}${baglanti('2', adres, 'Resmi aç')}${gecis}`,
     yenile: false,
     ...(buyuk && { geri: [`/album?f=${n}`, 'Küçük hali'] }),
   };
@@ -276,13 +308,14 @@ async function album(soru, { env, url }) {
 
 async function fotoVer(soru, env, url) {
   const n = Number.parseInt(soru.get('f') ?? '', 10);
-  if (!env.FOTO || !guvenliBaglanti(url) || !(n >= 1)) return new Response('Yok', { status: 404 });
-  const foto = await fotoIstegi(env, url, soru.get('b') === '1' ? `buyuk/${n}` : n);
+  if (!env.FOTO || !(n >= 1)) return new Response('Yok', { status: 404 });
+  let foto = await fotoIstegi(env, url, soru.get('b') === '1' ? n : `mini/${n}`);
+  if (foto.status === 404 && soru.get('b') !== '1') foto = await fotoIstegi(env, url, n);
   if (!foto.ok) return new Response('Yok', { status: 404 });
   return new Response(foto.body, {
     headers: {
       'content-type': 'image/jpeg',
-      'cache-control': 'private, max-age=86400',
+      'cache-control': 'private, no-store',
       'x-robots-tag': 'noindex, nofollow',
     },
   });
@@ -325,6 +358,7 @@ const oku = (ciz) => altinda(OKUMA, ciz);
 
 const SAYFALAR = {
   '/': anaSayfa,
+  '/takvim': (soru, { env }) => takvim(env.HEDEF),
   '/hava': havaSayfasi,
   ...Object.fromEntries(Object.keys(HABER_BOLUMLERI).map((b) => [`/${b}`, () => haberListesi(b)])),
   '/oku': haberOku,
