@@ -204,6 +204,7 @@ async function anaSayfa(soru, { env, url, ctx, misafir }) {
     ['4', '/mesaj', 'Mesajlar'],
     ['6', '/oyun', 'Oyunlar'],
     ['7', '/album', 'Fotoğraflar'],
+  ]) + satir('/videolar', 'Videolar') + liste([
     ['8', '/okuma', 'Oku ve eğlen'],
     ['9', '/diger', 'Diğer'],
     ['*', '/sikildim', 'Canım sıkıldı'],
@@ -403,7 +404,6 @@ const digerMenusu = menuSayfasi('Diğer', [
   ['2', '/x', 'X’te konuşulanlar'],
   ['3', '/kultur', 'Kültür sanat haberleri'],
   ['4', '/ekonomi', 'Ekonomi haberleri'],
-  ['5', '/videolar', 'Videolar'],
   ['6', '/doviz', 'Döviz ve altın'],
   ['7', '/deprem', 'Son depremler'],
   ['8', '/sozcuk', 'İngilizce kelime öğren'],
@@ -452,7 +452,9 @@ async function album(soru, { env, url }) {
     baglanti('1', buyuk ? `/album?f=${n}` : `/album?f=${n}&b=1`, buyuk ? 'Küçült' : 'Büyüt') +
     ((await varMi(n + 1)) ? baglanti('6', `/album?f=${n + 1}${ek}`, 'Sonraki') : '') +
     (n > 1 ? baglanti('4', `/album?f=${n - 1}${ek}`, 'Önceki') : '');
-  const adres = `/foto?f=${n}${ek}`;
+  // Her yayında adres değişir; tarayıcı önceden sakladığı resmi göstermez.
+  const surum = env.CF_VERSION_METADATA?.id;
+  const adres = `/foto?f=${n}${ek}${surum ? '&s=' + surum.slice(0, 8) : ''}`;
   const resim = `<img src="${kacis(adres)}" alt="Fotoğraf ${n}"${buyuk ? ' style="max-width:none"' : ''}>`;
   return {
     baslik,
@@ -614,7 +616,7 @@ const SAYFALAR = {
   '/mesaj': mesajSayfasi,
   '/gunluk': gunlukSayfasi,
   '/album': album,
-  '/videolar': altinda(DIGER, videolar),
+  '/videolar': videolar,
 };
 
 const bolumler = {
