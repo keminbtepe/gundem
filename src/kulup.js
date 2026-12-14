@@ -168,12 +168,12 @@ export function kulup(db, { token, query, form }) {
     fn(u);
     yaz('u' + k, u);
   };
-  function yeniOda(tip, ozel, format = '', komik = false) {
+  function yeniOda(tip, ozel, format = '') {
     let kod;
     do {
       kod = String(100000 + (sayi() % 900000));
     } while (oda(kod));
-    const r = { tip, ozel, format, komik, kod, kisiler: [id], durum: 'bekle', zaman, tohum: yeniTohum() };
+    const r = { tip, ozel, format, kod, kisiler: [id], durum: 'bekle', zaman, tohum: yeniTohum() };
     yaz('o' + kod, r);
     yaz('odalar', [kod, ...odalar].slice(0, 300));
     p.odalar = [kod, ...p.odalar];
@@ -199,8 +199,7 @@ export function kulup(db, { token, query, form }) {
     };
     if (is === 'kur' && Object.hasOwn(oyunlar, form.tip)) {
       const format = form.tip === 'bilgi' && ['lig', 'eleme'].includes(form.format) ? form.format : '';
-      const komik = form.tip === 'soz' && form.komik === '1';
-      return basarili(adres(yeniOda(form.tip, form.ozel === '1', format, komik).kod));
+      return basarili(adres(yeniOda(form.tip, form.ozel === '1', format).kod));
     }
     const k = Number(form.kisi);
     if (is === 'engel' && k !== id && uye(k)) {
@@ -282,7 +281,7 @@ export function kulup(db, { token, query, form }) {
       r.durum = 'bitti';
       kapat(r);
     } else if (is === 'rovans' && r.durum === 'bitti') {
-      const yeni = yeniOda(r.tip, true, r.format, r.komik);
+      const yeni = yeniOda(r.tip, true, r.format);
       for (const a of r.kisiler)
         if (a !== id && !engel(a))
           duzenle(a, (u) => {
@@ -307,7 +306,7 @@ export function kulup(db, { token, query, form }) {
     if (!r) return gor('Oda', kutu('Kod bulunamadı.'));
     const baslik =
       r.format === 'lig' ? 'Lig turnuvası' : r.format === 'eleme' ? 'Eleme turnuvası' : oyunlar[r.tip];
-    let html = kutu('Oda ' + r.kod + ' · ' + r.kisiler.length + ' kişi' + (r.komik ? ' · Komik karışım' : ''));
+    let html = kutu('Oda ' + r.kod + ' · ' + r.kisiler.length + ' kişi');
     if (i < 0)
       return gor(
         baslik,
@@ -442,9 +441,6 @@ export function kulup(db, { token, query, form }) {
           ? link(adres(d.kod), 'Odama dön')
           : f('kur', 'Açık oda kur', { tip: t, format }) +
             f('kur', 'Özel oda kur', { tip: t, format, ozel: 1 }) +
-            (t === 'soz' ? kutu('Yalnız komik kartlarla') +
-              f('kur', 'Komik açık oda', { tip: t, komik: 1 }) +
-              f('kur', 'Komik özel oda', { tip: t, komik: 1, ozel: 1 }) : '') +
             kutu('Açık oda listelenir. Özel odaya kodu bilen katılır.')),
       d ? [adres(d.kod), 'Odaya dön'] : undefined,
     );
@@ -663,7 +659,7 @@ export function kulup(db, { token, query, form }) {
     kutu(p.ad + ' · ' + bekle.length + ' sıra sende') +
       davet.map((d) => link(adres(d.kod), isim(d.kim) + ' davet etti')).join('') +
       b(1, kok + '?s=kur', 'Oda kur') +
-      link('/soz', 'Söz Sırası · Yasaklı kelimeler') +
+      link('/soz', 'TABU') +
       '<form action="/kulup">' +
       alan('oda', '6 haneli oda', 6, true) +
       '<input type="submit" value="Katıl"></form>' +

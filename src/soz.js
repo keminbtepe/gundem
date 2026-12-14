@@ -1,21 +1,13 @@
-import { kartlar, kategoriler } from './soz-kartlari.js';
+import { kartlar } from './soz-kartlari.js';
 import { karistir, uretec, yeniTohum } from './ortak.js';
 import { baglanti as b, kacis as e } from './sayfa.js';
 
-export const ad = 'Söz Sırası';
+export const ad = 'TABU';
 export const kuralMetni =
   'Kartı sadece anlatıcı görür. Hedefi ve alttaki beş sözü kullanmadan ipucu yaz. Diğer herkes birer tahmin göndersin. Bilene 2, en az bir kişi bilirse anlatana 1 puan. Herkes bir kez anlatır, 2–4 kişide iki kez. En yüksek puan kazanır.';
 
-const eglence = new Set(['Gülme krizi', 'Flört ve gaflar', 'Arkadaş ortamı']);
-function deste(tohum, kategori = -1) {
-  const kartNo = kartlar
-    .map((_, i) => i)
-    .filter((i) => {
-      const konu = kartlar[i].kategori;
-      return kategori === -1 || (kategori === -2 ? eglence.has(kategoriler[konu]) : konu === kategori);
-    });
-  return karistir(kartNo, uretec(tohum));
-}
+// Bütün konular tek destede karışır.
+const deste = (tohum) => karistir(kartlar.map((_, i) => i), uretec(tohum));
 
 function kartYaz(kart) {
   return (
@@ -33,13 +25,6 @@ const kisa = (q, ad, varsayilan = 0) => (/^\d{1,7}$/.test(q.get(ad)) ? Number(q.
 export function sozSayfasi(q) {
   const say = (icerik) => ({ baslik: ad, icerik, geri: ['/oyun', 'Oyunlar'], yenile: false });
   const yeni = '/soz?s=' + yeniTohum();
-  if (q.has('konu')) {
-    return say(
-      '<div>Her konuda 50 kart var.</div>' +
-        link(yeni, 'Hepsini karıştır') +
-        kategoriler.map((konu, i) => link(yeni + '&k=' + i, konu)).join(''),
-    );
-  }
   if (!q.has('s'))
     return say(
       '<div>' +
@@ -47,25 +32,19 @@ export function sozSayfasi(q) {
         ' kart · 2+ kişi</div>' +
         b(1, yeni, 'Tek telefon') +
         b(2, '/kulup?s=kural&tip=soz', 'Ayrı telefonlar') +
-        b(3, '/soz?konu=1', 'Konu seç') +
-        b(4, yeni + '&k=komik', 'Komik karışım') +
-        '<div>4 ile tek telefonda 150 kartlık gülme, flört ve gaf destesi açılır.</div>' +
         '<div><b>Nasıl oynanır?</b><p>Tek telefonda yalnız anlatıcı ekrana baksın. Kalın yazan sözü, altındaki beş kelimeyi ve hedefin kendisini söylemeden anlat.</p>' +
         '<p>1 doğru, 2 pas, 3 yasak. Doğruya 1 puan. Pas ve yasak 0 puan. Beş karttan sonra telefonu devret. Herkesin tur puanını karşılaştırın.</p>' +
         '<p>Örnek: “Asansör” için “Merdiven çıkmadan yukarı taşır” diyebilirsin.</p>' +
         '<p>Ayrı telefonlarda oda kurup kodu paylaş. İpuçlarını yazın. 5 ile yenileyin.</p></div>',
     );
-  const s = kisa(q, 's'),
-    k = kisa(q, 'k', -1);
-  const konu = q.get('k') === 'komik' ? -2 : k < kategoriler.length ? k : -1;
-  const kartlarim = deste(s, konu);
+  const s = kisa(q, 's');
+  const kartlarim = deste(s);
   const n = Math.min(kisa(q, 'n'), kartlarim.length);
   const puan = Math.min(kisa(q, 'p'), n % 5 || 5);
-  const ek = konu === -2 ? '&k=komik' : konu >= 0 ? '&k=' + konu : '';
-  const adres = '/soz?s=' + s + ek;
+  const adres = '/soz?s=' + s;
   const gizle = n > 0 && n % 5 === 0 && !q.has('ac');
   if (gizle || n === kartlarim.length) {
-    const devam = n === kartlarim.length ? yeni + ek : adres + '&n=' + n + '&ac=1';
+    const devam = n === kartlarim.length ? yeni : adres + '&n=' + n + '&ac=1';
     return say(
       '<div>Tur ' +
         n / 5 +
@@ -105,7 +84,7 @@ const yalın = (s) =>
 const birlesik = (s) => yalın(s).replaceAll(' ', '');
 const turSayisi = (r) => r.kisiler.length * (r.kisiler.length <= 4 ? 2 : 1);
 function kartBul(r) {
-  const sira = deste(r.tohum, r.komik ? -2 : -1);
+  const sira = deste(r.tohum);
   return kartlar[sira[(r.tur + r.pasSayisi) % sira.length]];
 }
 export function sozBaslat(r) {

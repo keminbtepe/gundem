@@ -65,7 +65,7 @@ Grup odalarında sabit bir oyuncu sayısı sınırı yoktur. İkili oyunlar iki 
 
 ## İçerik ve futbol
 
-- Ana sayfada 2 futbol, 6 oyunlar, 8 okuma ve yıldız rastgele içeriktir. Kare tuşu ayarları açar. Ana ekranın sonunda son yayının tarihi ve Türkiye saati görünür.
+- Ana sayfada 2 futbol, 5 oyunlar, 8 okuma ve yıldız rastgele içeriktir. Kare tuşu ayarları açar. Ana ekranın sonunda son yayının tarihi ve Türkiye saati görünür.
 - Futbol ekranında lig adı üzerinden lig değişir. Favori takım aynı telefonda hatırlanır. 5 ile yenileme yapılır. Türkiye saati kullanılır.
 - [TFF](https://www.tff.org/) alt ligler ve kupa, [TRT Haber](https://www.trthaber.com/spor_articles.rss) haberler, ESPN maçlar ve istatistikler için kullanılır. Bu kaynaklarda gecikme ve eksiklik olabilir. Yayın, kadro ve eksik oyuncu bilgileri her ligde mevcut değildir.
 - [OpenFootball](https://github.com/openfootball/worldcup.json) Dünya Kupası arşivi CC0 kapsamındadır. src/kupa.js içinde 1986–2022 arasındaki 604 maçın tarihi, takımları ve normal süre skoru bulunur.
@@ -80,8 +80,8 @@ Tüm sayfalar mevcut adreste sade HTML ile açılır. Eski /hafif bağlantısı 
 
 Worker loglarında gundem: önekiyle giriş, ana menü, hava kaynağı, Kulüp ve sayfa hataları ayrılır. Uygulama bu kayıtlara kişisel içerik, adres, giriş kodu veya çerez eklemez. Sunucuya ulaşmayan telefon bağlantıları bu yöntemle teşhis edilemez.
 
-## Söz Sırası
+## TABU
 
-Oyunlar menüsündeki Söz Sırası tek telefonla da Kulüp odasında da oynanır. 12 konudaki 600 kart sunucuda kalır. Telefon yalnızca sıradaki kartı veya ipucunu alır. Gülme krizi, Flört ve gaflar, Arkadaş ortamı konuları 150 kartlık Komik karışım seçeneğinde bir aradadır.
+Oyunlar menüsündeki TABU tek telefonla da Kulüp odasında da oynanır. 12 konudaki 600 kart sunucuda kalır. Telefon yalnızca sıradaki kartı veya ipucunu alır. Bütün konular tek destede karışık gelir.
 
 Tek telefonda 1 doğru, 2 pas, 3 yasak. Beş karttan sonra ekran yeni kartı saklar ve telefonu devretmeyi ister. Puanı grup takip eder. Kulüpte yazılı ipuçları denetlenir, anlatıcı her tur bir kez pas geçebilir. Herkes tahmin gönderince cevap açıklanır ve sıra değişir. Bilene 2 puan, en az bir doğru tahmin varsa anlatıcıya 1 puan verilir. Türkçe karakterlerin düz harf karşılıkları kabul edilir. Kelime denetimi otomatik olduğundan bütün Türkçe ekleri ve eş anlamlıları ayırt edemez.

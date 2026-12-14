@@ -73,7 +73,7 @@ export function kilavuz(q) {
     baslik: 'Oyun rehberi',
     icerik:
       `<div><b>İlk kez mi?</b><p>3 ile Kulüp açılır. Bir takma ad seç. Oda kur veya arkadaşının 6 haneli kodunu gir. Kurucu 5 ile yenileyip başlatır.</p><p>5 ile rakibin hamlesini gör. Aradan sonra Kulüp, 3 Oyunlarım yolunu izle. Sadece sıran geldiğinde oyna.</p></div>` +
-      satir('/soz', 'Söz Sırası · Yasaklı kelimeler') +
+      satir('/soz', 'TABU') +
       satir('/kulup?s=kur', 'Grup oyunları ve kurallar') +
       satir('/kulup?s=ikili', 'İkili oyun kuralları') +
       satir('/kulup?s=turnuva', 'Turnuva kuralları') +

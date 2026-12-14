@@ -185,8 +185,8 @@ async function anaSayfa(soru, { env, url, ctx, misafir }) {
       baslik: 'Oyun menüsü',
       icerik: liste([
         ['1', '/gundem', 'Haberler'], ['2', '/futbol', 'Futbol'], ['3', '/kulup', 'Kulüp'],
-        ['6', '/oyun', 'Oyunlar'], ['8', '/okuma', 'Oku ve eğlen'],
-        ['9', '/kilavuz', 'Nasıl oynanır?'], ['#', '/ayar', 'Ayarlar'],
+        ['4', '/oyun', 'Oyunlar'], ['5', '/okuma', 'Oku ve eğlen'],
+        ['6', '/kilavuz', 'Nasıl oynanır?'], ['#', '/ayar', 'Ayarlar'],
       ]),
       yenile: false,
     };
@@ -202,9 +202,9 @@ async function anaSayfa(soru, { env, url, ctx, misafir }) {
     ['2', '/futbol', 'Futbol'],
     ['3', '/kulup', 'Kulüp'],
     ['4', '/mesaj', 'Mesajlar'],
-    ['6', '/oyun', 'Oyunlar'],
-    ['7', '/album', 'Fotoğraflar'],
-  ]) + satir('/videolar', 'Videolar') + liste([
+    ['5', '/oyun', 'Oyunlar'],
+    ['6', '/album', 'Fotoğraflar'],
+    ['7', '/videolar', 'Videolar'],
     ['8', '/okuma', 'Oku ve eğlen'],
     ['9', '/diger', 'Diğer'],
     ['*', '/sikildim', 'Canım sıkıldı'],
@@ -212,6 +212,8 @@ async function anaSayfa(soru, { env, url, ctx, misafir }) {
   ]);
   return {
     baslik: 'Gündem',
+    // Ana sayfada 5 tuşu Oyunlar içindir.
+    yenile: false,
     icerik: `<div><a href="/hava">${ozet}</a></div>${baglanti('0','/takvim',sayac || 'Takvim')}${menu}${satir('/kilavuz','Nasıl oynanır?')}${satir('/gunluk','Günlük')}${satir('/trend','Arananlar')}`,
   };
 }
@@ -414,7 +416,7 @@ function rehber() {
   const satirlar = [
     ['Yön tuşları', 'Bağlantılar arasında gezer, onay tuşu açar'],
     ['0', 'Ana sayfa. Ana sayfada takvimi açar.'],
-    ['5', 'Sayfayı yeniler, yeni haber ve mesajları getirir'],
+    ['5', 'Sayfayı yeniler, yeni haber ve mesajları getirir. Ana sayfada Oyunlar.'],
     ['#', 'Geri döner (ana sayfada ayarları açar)'],
     ['< Geri', 'Her sayfanın en üstünde de vardır'],
     ['*', 'Yeni oyun; ana sayfada rastgele içerik'],
@@ -622,7 +624,7 @@ const SAYFALAR = {
 const bolumler = {
   ...Object.fromEntries(Object.entries(yardim).map(([k, v]) => [k, v[0]])),
   oyun: 'Oyunlar',
-  soz: 'Söz Sırası',
+  soz: 'TABU',
   kulup: 'Kulüp',
   futbol: 'Futbol',
   mini: 'Mini oyunlar',
@@ -745,7 +747,7 @@ async function yanitla(istek, env, ctx, iz) {
   }
   if (yol === '/oyun')
     veri.icerik =
-      satir('/soz', 'Söz Sırası · Yasaklı kelimeler') +
+      satir('/soz', 'TABU') +
       satir('/kariyer', 'Kariyer oyunları') +
       satir('/kulup', 'Arkadaşlarla oyna') +
       satir('/kapisma', 'Kodlu kapışma') +
