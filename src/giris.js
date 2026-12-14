@@ -35,7 +35,12 @@ async function sinirAsildi(istek, env) {
 
 // Sitenin dışına yönlendirme yapılamaz
 function donusAdresi(hedef, taban) {
-  const url = new URL(hedef || '/', taban);
+  let url;
+  try {
+    url = new URL(hedef || '/', taban);
+  } catch {
+    return '/';
+  }
   if (url.origin !== new URL(taban).origin || url.pathname === '/giris') return '/';
   return url.pathname.replace(/^\/+/, '/') + url.search;
 }
@@ -44,8 +49,7 @@ function girisSayfasi(url, donus, mesaj = '', durum = 200) {
   const icerik = `<div>
 ${mesaj ? `<p><b>${kacis(mesaj)}</b></p>` : ''}
 <form method="post" action="/giris?d=${encodeURIComponent(donus)}">
-<p>Giriş kodu</p>
-<p><input type="password" name="kod" inputmode="numeric" size="12"></p>
+<p><label>Giriş kodu<br><input type="password" name="kod" inputmode="numeric" size="10"></label></p>
 <p><input type="submit" value="Gir"></p>
 </form>
 </div>`;
@@ -65,6 +69,8 @@ ${mesaj ? `<p><b>${kacis(mesaj)}</b></p>` : ''}
  * doğru koddan sonra çerez veren yönlendirme.
  */
 const misafirYollari = new Set([
+  '/hafif',
+  '/menu',
   '/kapisma',
   '/kulup',
   '/futbol',
@@ -110,7 +116,6 @@ export async function girisDenetle(istek, env, rol = {}) {
   // Kod ve anahtar tanımlanmamışsa site kapalı kalır
   if (!env?.KOD || !env.ANAHTAR) return girisSayfasi(url, '/', 'Giriş kodu tanımlı değil.', 503);
 
-  const beklenen = await cerezDegeri(env);
   const misafirAcik = env.OYUN_KODU && env.OYUN_KODU !== env.KOD;
   const oyunImzasi = () => cerezDegeri({ ANAHTAR: env.ANAHTAR + ':arkadas', KOD: env.OYUN_KODU });
 
@@ -119,7 +124,10 @@ export async function girisDenetle(istek, env, rol = {}) {
     if (await sinirAsildi(istek, env)) {
       return girisSayfasi(url, donus, 'Çok fazla deneme. Bir dakika sonra deneyin.', 429);
     }
-    const girilen = (await istek.formData().catch(() => null))?.get('kod');
+    const girilen = (await istek.formData().catch(() => {
+      console.warn('gundem:giris-form');
+      return null;
+    }))?.get('kod');
     const kod = typeof girilen === 'string' ? girilen.trim() : '';
     const misafir = misafirAcik && (await esit(kod, env.OYUN_KODU));
     if (!misafir && !(await esit(kod, env.KOD))) {
@@ -133,19 +141,19 @@ export async function girisDenetle(istek, env, rol = {}) {
           ? misafirYollari.has(donus.split('?')[0])
             ? donus
             : donus === '/'
-              ? '/kulup'
+              ? '/menu'
               : '/kapisma'
           : donus,
         'set-cookie': misafir
           ? `rakip=${await oyunImzasi()}; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax${guvenli}`
-          : `giris=${beklenen}; Path=/; Max-Age=${CEREZ_SURESI}; HttpOnly; SameSite=Lax${guvenli}`,
+          : `giris=${await cerezDegeri(env)}; Path=/; Max-Age=${CEREZ_SURESI}; HttpOnly; SameSite=Lax${guvenli}`,
         'cache-control': 'no-store',
       },
     });
   }
 
   const cerez = (istek.headers.get('cookie') ?? '').match(/(?:^|;\s*)giris=([0-9a-f]{64})/)?.[1];
-  if (cerez && (await esit(cerez, beklenen))) return null;
+  if (cerez && (await esit(cerez, await cerezDegeri(env)))) return null;
   if (misafirAcik && misafirYollari.has(url.pathname)) {
     const rakip = istek.headers.get('cookie')?.match(/(?:^|;\s*)rakip=([0-9a-f]{64})/)?.[1];
     if (rakip && (await esit(rakip, await oyunImzasi()))) {

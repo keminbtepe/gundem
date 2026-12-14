@@ -4,7 +4,7 @@ import { oyunlar, iki, kurallar, kural, baslat, sirada, gorunum, oyna } from './
 
 const kok = '/kulup';
 const kutu = (x) => `<div>${e(x)}</div>`;
-const link = (yol, ad) => `<p class="m"><a href="${e(yol)}">${e(ad)}</a></p>`;
+const link = (yol, ad) => `<a href="${e(yol)}">${e(ad)}</a><br>`;
 const alan = (ad, baslik, boy = 18, sayisal = false) =>
   `<p><label>${e(baslik)}<br><input name="${ad}" size="9" maxlength="${boy}"${sayisal ? ' inputmode="numeric"' : ''}></label></p>`;
 const gizli = (ad, deger) => `<input type="hidden" name="${ad}" value="${e(deger)}">`;
@@ -158,16 +158,6 @@ export function kulup(db, { token, query, form }) {
   const zaman = Date.now();
   const pano = al('pano') || [];
   const oku = (k) => al('m' + k);
-  if (hedef === 'ozet') {
-    return {
-      sira: p.odalar.filter((k) => {
-        const a = oda(k);
-        return a && sirada(a, a.kisiler.indexOf(id));
-      }).length,
-      davet: p.davet.filter((d) => oda(d.kod)?.durum === 'bekle' && !engel(d.kim)).length,
-      yeni: pano.filter((k) => k > (p.okudu || 0) && !engel(oku(k).id) && oku(k).id !== id).length,
-    };
-  }
   if (zaman - p.son > 30000) {
     p.son = zaman;
     yaz('u' + id, p);
@@ -706,19 +696,8 @@ export async function kulupIstegi(istek, env) {
     veri.cerez =
       'oyuncu=' +
       token +
-      '; Path=/; HttpOnly; Max-Age=7776000; SameSite=Lax' +
+      '; Path=/kulup; HttpOnly; Max-Age=7776000; SameSite=Lax' +
       (url.protocol === 'https:' ? '; Secure' : '');
   return veri;
 }
 
-export async function kulupOzeti(istek, env) {
-  if (!env.KULUP || !istek.headers.get('cookie')?.includes('oyuncu=')) return '';
-  const talep = new Request(new URL('/kulup?s=ozet', istek.url), { headers: istek.headers });
-  const o = await kulupIstegi(talep, env);
-  const bilgi = [
-    o.sira ? o.sira + ' oyunda sıra sende' : '',
-    o.davet ? o.davet + ' davet' : '',
-    o.yeni ? o.yeni + ' grup mesajı' : '',
-  ].filter(Boolean);
-  return bilgi.length ? link('/kulup', bilgi.join(' · ')) : '';
-}

@@ -1,7 +1,7 @@
-import { kulupIstegi, kulupOzeti } from './kulup.js';
+import { kulupIstegi } from './kulup.js';
 export { Kulup } from './kulup.js';
 import { futbol } from './futbol.js';
-import { kilavuz, yardim, satir, ayarlar } from './rehber.js';
+import { kilavuz, yardim, satir, ayarlar, ekranTercihi } from './rehber.js';
 import { mini } from './mini.js';
 import { kariyer } from './kariyer.js';
 import { kitap, karisik } from './kitap.js';
@@ -127,29 +127,90 @@ ${satirlar.join('')}</table>${gecerli ? `<div>Hedef <b>${gunAy.format(new Date(`
   };
 }
 
-async function anaSayfa(soru, { env, istek }) {
+// Yalnız ölçümü sakla. Kullanıcı sayfaları ve çerezler önbelleğe girmez.
+async function acilisHavasi(yer, url, ctx) {
+  const depo = globalThis.caches?.default;
+  const anahtar = new URL('/.hava/' + yer.enlem + '/' + yer.boylam, url);
+  anahtar.protocol = 'https:';
+  const gecerli = (veri) =>
+    Number.isFinite(veri?.current?.temperature_2m) &&
+    Number.isFinite(Date.parse(veri.current.time + '+03:00'));
+
+  async function yenile() {
+    const hava = await havaAl(yer);
+    if (!gecerli(hava)) {
+      console.warn('gundem:hava-kaynak');
+      return null;
+    }
+    if (depo && ctx) {
+      const yanit = Response.json({ current: hava.current, kayit: Date.now() }, {
+        headers: { 'cache-control': 'public, max-age=21600' },
+      });
+      ctx.waitUntil(depo.put(anahtar.href, yanit).catch(() => console.warn('gundem:hava-yazma')));
+    }
+    return hava;
+  }
+
+  async function oku() {
+    if (depo) {
+      try {
+        const eski = await (await depo.match(anahtar.href))?.json();
+        if (gecerli(eski) && Date.now() - eski.kayit < 21600000) {
+          if (ctx && Date.now() - eski.kayit >= 900000) ctx.waitUntil(yenile());
+          return eski;
+        }
+      } catch {
+        console.warn('gundem:hava-okuma');
+      }
+    }
+    return yenile();
+  }
+
+  const is = oku().catch(() => null);
+  ctx?.waitUntil(is);
+  let zamanlayici;
+  const sure = new Promise((bitir) => {
+    zamanlayici = setTimeout(() => {
+      console.warn('gundem:hava-zaman-asimi');
+      bitir(null);
+    }, 1000);
+  });
+  return Promise.race([is, sure]).finally(() => clearTimeout(zamanlayici));
+}
+
+async function anaSayfa(soru, { env, url, ctx, misafir }) {
+  if (misafir) {
+    return {
+      baslik: 'Oyun menüsü',
+      icerik: liste([
+        ['1', '/gundem', 'Haberler'], ['2', '/futbol', 'Futbol'], ['3', '/kulup', 'Kulüp'],
+        ['6', '/oyun', 'Oyunlar'], ['8', '/okuma', 'Oku ve eğlen'],
+        ['9', '/kilavuz', 'Nasıl oynanır?'], ['#', '/ayar', 'Ayarlar'],
+      ]),
+      yenile: false,
+    };
+  }
   const yer = konum(env);
-  const [hava, haber] = await Promise.all([havaAl(yer), kulupOzeti(istek, env).catch(() => '')]);
+  const hava = await acilisHavasi(yer, url, ctx);
   const sayac = geriSayim(env.HEDEF);
   const ozet = hava
-    ? `<div><b>${kacis(yer.ad)} ${derece(hava.current.temperature_2m)}C</b>, ${durum(hava.current.weather_code).toLocaleLowerCase('tr')}</div>`
-    : ALINAMADI;
+    ? `<b>${kacis(yer.ad)} ${derece(hava.current.temperature_2m)}C</b> ${durum(hava.current.weather_code)}<br><small>${kacis(havaZamani(hava))}</small>`
+    : 'Hava durumu · Tekrar dene';
   const menu = liste([
     ['1', '/gundem', 'Haberler'],
     ['2', '/futbol', 'Futbol'],
-    ['3', '/kulup', 'Arkadaşlarla oyna'],
-    ['4', '/mesaj', 'Mesajlaşma'],
+    ['3', '/kulup', 'Kulüp'],
+    ['4', '/mesaj', 'Mesajlar'],
     ['6', '/oyun', 'Oyunlar'],
     ['7', '/album', 'Fotoğraflar'],
     ['8', '/okuma', 'Oku ve eğlen'],
     ['9', '/diger', 'Diğer'],
     ['*', '/sikildim', 'Canım sıkıldı'],
-    ['#', '/ayar', 'Profil ve ayarlar'],
+    ['#', '/ayar', 'Ayarlar'],
   ]);
   return {
     baslik: 'Gündem',
-    icerik: `${baglanti('0', '/takvim', sayac ? 'Takvim - ' + sayac : 'Takvim')}${ozet}${haber}\n${menu}${satir('/kilavuz', 'Nasıl oynanır?')}${satir('/hava', 'Hava durumu')}${satir('/gunluk', 'Günlük')}${satir('/trend', 'En çok arananlar')}`,
-    zaman: hava ? havaZamani(hava) : '',
+    icerik: `<div><a href="/hava">${ozet}</a></div>${baglanti('0','/takvim',sayac || 'Takvim')}${menu}${satir('/kilavuz','Nasıl oynanır?')}${satir('/gunluk','Günlük')}${satir('/trend','Arananlar')}`,
   };
 }
 
@@ -449,6 +510,8 @@ const oku = (ciz) => altinda(OKUMA, ciz);
 
 const SAYFALAR = {
   '/': anaSayfa,
+  '/menu': anaSayfa,
+  '/hafif': anaSayfa,
   '/takvim': (soru, { env }) => takvim(env.HEDEF),
   '/hava': havaSayfasi,
   ...Object.fromEntries(Object.keys(HABER_BOLUMLERI).map((b) => [`/${b}`, () => haberListesi(b)])),
@@ -469,14 +532,22 @@ const SAYFALAR = {
   '/yenilik': () => ({
     baslik: 'Yenilikler',
     icerik:
+      '<div>14 Aralık 2026<p>Tüm sayfalar artık sade görünümde açılıyor.</p></div>' +
       '<div>13 Aralık 2026<p>Arkadaş odaları, turnuvalar, grup panosu, futbol takibi, mini oyunlar ve oyun rehberi eklendi.</p></div>' +
       satir('/kilavuz', 'Kuralları oku'),
   }),
-  '/son': (_, { istek }) => {
-    const adlar = sonListe(istek);
+  '/son': (q, { istek }) => {
+    const secim = q.get('kayit');
+    const acik = secim === '1' || (secim !== '0' && gecmisAcik(istek));
+    const adlar = acik ? sonListe(istek) : [];
     return {
       baslik: 'Son açılanlar',
-      icerik: adlar.map((k) => satir('/' + k, bolumler[k])).join('') || '<div>Henüz kayıt yok.</div>',
+      icerik: acik
+        ? adlar.map((k) => satir('/' + k, bolumler[k])).join('') + satir('/son?kayit=0', 'Geçmişi sil ve kapat')
+        : satir('/son?kayit=1', 'Bu telefonda geçmişi aç'),
+      yenile: false,
+      cerez: secim === '1' ? 'son=acik; Path=/; Max-Age=2592000; SameSite=Lax'
+        : secim === '0' ? 'son=; Path=/; Max-Age=0; SameSite=Lax' : undefined,
     };
   },
   '/sikildim': karisik,
@@ -517,6 +588,7 @@ const bolumler = {
   okuma: 'Okuma',
   spor: 'Spor',
 };
+const gecmisAcik = (istek) => /(?:^|;\s*)son=acik(?:,|;|$)/.test(istek.headers.get('cookie') || '');
 const sonListe = (istek) =>
   (istek.headers.get('cookie')?.match(/(?:^|;\s*)son=([a-z0-9,]+)/)?.[1] || '')
     .split(',')
@@ -533,96 +605,115 @@ const BASLIKLAR = {
 const YAZILABILIR = { '/mesaj': 'mesaj', '/gunluk': 'gunluk' };
 
 export default {
-  async fetch(istek, env) {
-    const rol = {};
-    const red = await girisDenetle(istek, env, rol);
-    if (red) return red;
-
-    const url = new URL(istek.url);
-    const yol = url.pathname.replace(/(.)\/+$/, '$1');
-
-    const ekran = istek.headers.get('cookie')?.match(/(?:^|;\s*)ekran=([01]{3})/)?.[1] || '000';
-    if (yol === '/kulup' && ['GET', 'POST', 'HEAD'].includes(istek.method)) {
-      if (url.searchParams.get('s') === 'ozet')
-        return new Response(null, { status: 303, headers: { location: '/kulup' } });
-      const v = await kulupIstegi(istek, env).catch(() => ({
-        hata: 'Kulübe ulaşılamadı. Biraz sonra tekrar dene.',
-      }));
-      if (v.don)
-        return new Response(null, { status: 303, headers: { location: v.don, 'cache-control': 'no-store' } });
-      const h = new Headers(BASLIKLAR);
-      if (v.cerez) h.set('set-cookie', v.cerez);
-      const veri = v.hata
-        ? {
-            baslik: 'Kulüp',
-            icerik:
-              '<div>' +
-              kacis(v.hata) +
-              '</div>' +
-              satir('/kulup?s=ben', 'Oyunlarım') +
-              satir('/kulup', 'Kulübe dön'),
-            yenile: false,
-          }
-        : v;
-      return new Response(sayfa({ ...veri, adres: url, ekran, ...rol }), { headers: h });
-    }
-    if (istek.method === 'POST' && Object.hasOwn(YAZILABILIR, yol) && env.KAYIT) {
-      const kaynak = istek.headers.get('origin');
-      if (kaynak && kaynak !== url.origin) {
-        const icerik = '<div>Yazı gönderilemedi. Sayfayı yenileyip tekrar deneyin.</div>';
-        const red = sayfa({ baslik: 'Gönderilemedi', adres: url, icerik, geri: [yol, 'Geri dön'], yenile: false });
-        return new Response(red, { status: 403, headers: BASLIKLAR });
+  async fetch(istek, env, ctx) {
+    const iz = { asama: 'giris' };
+    try {
+      const yanit = await yanitla(istek, env, ctx, iz);
+      if (yanit.status >= 500 || yanit.status === 429) {
+        console.warn('gundem:' + iz.asama, yanit.status);
       }
-      const form = await istek.formData().catch(() => null);
-      const adlar = kimler(env);
-      const oldu = await yaz(env.KAYIT, YAZILABILIR[yol], form, adlar);
-      // Yenilemede aynı yazı iki kez gitmesin diye yönlendirilir
-      const basliklar = new Headers({ location: `${yol}?ok=${oldu ? 1 : 0}` });
-      const kim = adlar.indexOf(form?.get('kim'));
-      if (kim >= 0) {
-        basliklar.set('set-cookie', `kim=${kim}; Path=/; Max-Age=2592000; SameSite=Lax`);
-      }
-      return new Response(null, { status: 303, headers: basliklar });
+      return yanit;
+    } catch {
+      // Kod, çerez, tam adres, form verisi veya hata metni kayda girmez.
+      console.error('gundem:' + iz.asama);
+      return new Response(
+        '<html><body>Sayfa acilamadi. <a href="/menu">Menu</a></body></html>',
+        { status: 503, headers: BASLIKLAR },
+      );
     }
-    if (istek.method !== 'GET' && istek.method !== 'HEAD') {
-      return new Response('Desteklenmiyor', { status: 405, headers: { allow: 'GET, HEAD' } });
-    }
-    if (yol === '/foto') return fotoVer(url.searchParams, env, url);
-
-    const bul = Object.hasOwn(SAYFALAR, yol) ? SAYFALAR[yol] : null;
-    const veri = bul
-      ? await bul(url.searchParams, { env, url, istek })
-      : { baslik: 'Sayfa yok', icerik: '<div>Bu adreste sayfa yok.</div>', yenile: false };
-
-    const basliklar = new Headers(BASLIKLAR);
-    if (veri.cerez) basliklar.set('set-cookie', veri.cerez);
-    const k = yol.slice(1);
-    if (Object.hasOwn(yardim, k)) {
-      veri.icerik =
-        '<div class="k">' +
-        yardim[k][1] +
-        ' <a href="/kilavuz?k=' +
-        k +
-        '">Nasıl oynanır?</a></div>' +
-        veri.icerik;
-    }
-    if (yol === '/oyun')
-      veri.icerik =
-        satir('/kariyer', 'Kariyer oyunları') +
-        satir('/kulup', 'Arkadaşlarla oyna') +
-        satir('/kapisma', 'Kodlu kapışma') +
-        veri.icerik +
-        satir('/kilavuz', 'Nasıl oynanır?');
-    if (yol === '/kapisma') veri.icerik = satir('/kulup', 'Kulübe gir') + satir('/futbol', 'Futbol') + veri.icerik;
-    if (yol === '/ayar') veri.icerik = satir('/kulup?s=profil', 'Oyuncu profilim') + veri.icerik;
-    if (Object.hasOwn(bolumler, k)) {
-      const son = [k, ...sonListe(istek).filter((x) => x !== k)].slice(0, 6);
-      basliklar.append('set-cookie', 'son=' + son.join(',') + '; Path=/; Max-Age=2592000; SameSite=Lax');
-    }
-    if (ekran[2] === '1') veri.icerik = veri.icerik.replace(/<img [^>]+>/g, '');
-    return new Response(sayfa({ ...rol, ekran, ...veri, adres: url }), {
-      status: bul ? 200 : 404,
-      headers: basliklar,
-    });
   },
 };
+
+async function yanitla(istek, env, ctx, iz) {
+  const rol = {};
+  const red = await girisDenetle(istek, env, rol);
+  if (red) return red;
+
+  const url = new URL(istek.url);
+  const yol = url.pathname.replace(/(.)\/+$/, '$1');
+
+  const ekran = ekranTercihi(istek);
+  iz.asama = yol === '/kulup' ? 'kulup' : yol === '/foto' ? 'foto' : 'sayfa';
+  if (yol === '/kulup' && ['GET', 'POST', 'HEAD'].includes(istek.method)) {
+    const v = await kulupIstegi(istek, env).catch(() => {
+      console.warn('gundem:kulup-servis');
+      return { hata: 'Kulübe ulaşılamadı. Biraz sonra tekrar dene.' };
+    });
+    if (v.don)
+      return new Response(null, { status: 303, headers: { location: v.don, 'cache-control': 'no-store' } });
+    const h = new Headers(BASLIKLAR);
+    if (v.cerez) h.set('set-cookie', v.cerez);
+    const veri = v.hata
+      ? {
+          baslik: 'Kulüp',
+          icerik:
+            '<div>' +
+            kacis(v.hata) +
+            '</div>' +
+            satir('/kulup?s=ben', 'Oyunlarım') +
+            satir('/kulup', 'Kulübe dön'),
+          yenile: false,
+        }
+      : v;
+    return new Response(sayfa({ ...veri, adres: url, ekran, ...rol }), { headers: h });
+  }
+  if (istek.method === 'POST' && Object.hasOwn(YAZILABILIR, yol) && env.KAYIT) {
+    const kaynak = istek.headers.get('origin');
+    if (kaynak && kaynak !== url.origin) {
+      const icerik = '<div>Yazı gönderilemedi. Sayfayı yenileyip tekrar deneyin.</div>';
+      const red = sayfa({ baslik: 'Gönderilemedi', adres: url, icerik, geri: [yol, 'Geri dön'], yenile: false });
+      return new Response(red, { status: 403, headers: BASLIKLAR });
+    }
+    const form = await istek.formData().catch(() => null);
+    const adlar = kimler(env);
+    const oldu = await yaz(env.KAYIT, YAZILABILIR[yol], form, adlar);
+    // Yenilemede aynı yazı iki kez gitmesin diye yönlendirilir
+    const basliklar = new Headers({ location: `${yol}?ok=${oldu ? 1 : 0}` });
+    const kim = adlar.indexOf(form?.get('kim'));
+    if (kim >= 0) {
+      basliklar.set('set-cookie', `kim=${kim}; Path=/; Max-Age=2592000; SameSite=Lax`);
+    }
+    return new Response(null, { status: 303, headers: basliklar });
+  }
+  if (istek.method !== 'GET' && istek.method !== 'HEAD') {
+    return new Response('Desteklenmiyor', { status: 405, headers: { allow: 'GET, HEAD' } });
+  }
+  if (yol === '/foto') return fotoVer(url.searchParams, env, url);
+
+  const bul = Object.hasOwn(SAYFALAR, yol) ? SAYFALAR[yol] : null;
+  if (bul === anaSayfa) iz.asama = 'ana-menu';
+  const veri = bul
+    ? await bul(url.searchParams, { env, url, istek, ctx, ...rol })
+    : { baslik: 'Sayfa yok', icerik: '<div>Bu adreste sayfa yok.</div>', yenile: false };
+
+  const basliklar = new Headers(BASLIKLAR);
+  if (veri.cerez) basliklar.set('set-cookie', veri.cerez);
+  const k = yol.slice(1);
+  if (Object.hasOwn(yardim, k)) {
+    veri.icerik =
+      '<div class="k">' +
+      yardim[k][1] +
+      ' <a href="/kilavuz?k=' +
+      k +
+      '">Nasıl oynanır?</a></div>' +
+      veri.icerik;
+  }
+  if (yol === '/oyun')
+    veri.icerik =
+      satir('/kariyer', 'Kariyer oyunları') +
+      satir('/kulup', 'Arkadaşlarla oyna') +
+      satir('/kapisma', 'Kodlu kapışma') +
+      veri.icerik +
+      satir('/kilavuz', 'Nasıl oynanır?');
+  if (yol === '/kapisma') veri.icerik = satir('/kulup', 'Kulübe gir') + satir('/futbol', 'Futbol') + veri.icerik;
+  if (yol === '/ayar') veri.icerik = satir('/kulup?s=profil', 'Oyuncu profilim') + veri.icerik;
+  if (gecmisAcik(istek) && !veri.cerez && Object.hasOwn(bolumler, k) && sonListe(istek)[0] !== k) {
+    const son = [k, ...sonListe(istek).filter((x) => x !== k)].slice(0, 6);
+    basliklar.append('set-cookie', 'son=acik,' + son.join(',') + '; Path=/; Max-Age=2592000; SameSite=Lax');
+  }
+  if (ekran[2] === '1') veri.icerik = veri.icerik.replace(/<img [^>]+>/g, '');
+  return new Response(sayfa({ ...rol, ekran, ...veri, adres: url }), {
+    status: bul ? 200 : 404,
+    headers: basliklar,
+  });
+}

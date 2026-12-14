@@ -71,3 +71,11 @@ Grup odalarında sabit bir oyuncu sayısı sınırı yoktur. İkili oyunlar iki 
 - [OpenFootball](https://github.com/openfootball/worldcup.json) Dünya Kupası arşivi CC0 kapsamındadır. src/kupa.js içinde 1986–2022 arasındaki 604 maçın tarihi, takımları ve normal süre skoru bulunur.
 - Tarih bölümü Wikimedia verileriyle çalışır. Uzak kaynaklara bağlantı yokken yerleşik oyunlar ve kitaplık kullanılabilir. Siteye erişmek için internet gerekir.
 - Tek kişilik mini oyun ve kariyer kayıtları cihaz çerezlerindedir. Satranç kuralları sunucuda chess.js ile çalışır. Telefona JavaScript gönderilmez.
+
+## 14 Aralık 2026 · Hafif açılış
+
+Ana menüde sıcaklık, hava durumu ve ölçüm zamanı görünür. Hava satırı ayrıntıları açar. Son geçerli ölçüm en fazla 6 saat saklanır ve 15 dakika sonra gelen ilk istekte arka planda yenilenir. İlk ölçüm için açılışta en fazla 1 saniye beklenir. Kulüp bildirimleri Kulüp içinde gösterilir.
+
+Tüm sayfalar mevcut adreste sade HTML ile açılır. Eski /hafif bağlantısı da çalışır ve aynı menüyü gösterir. Ortak stil bloğu yoktur. Son açılanlar kaydı varsayılan olarak kapalıdır ve ayarlardan açılabilir. Giriş ve oyun kayıtları için çerez gerekir. Arkadaş koduyla açılan menü kişisel hava konumunu ve takvimi göstermez.
+
+Worker loglarında gundem: önekiyle giriş, ana menü, hava kaynağı, Kulüp ve sayfa hataları ayrılır. Uygulama bu kayıtlara kişisel içerik, adres, giriş kodu veya çerez eklemez. Sunucuya ulaşmayan telefon bağlantıları bu yöntemle teşhis edilemez.

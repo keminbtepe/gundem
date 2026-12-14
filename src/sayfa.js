@@ -39,30 +39,7 @@ export function parcala(paragraflar, sinir) {
 
 /** Numarası görünen, tuşla açılabilen büyük bağlantı. */
 export const baglanti = (tus, hedef, ad) =>
-  `<p class="m"><a href="${kacis(hedef)}" accesskey="${tus}">${tus} ${kacis(ad)}</a></p>\n`;
-
-const STIL =
-  'body{margin:0;word-wrap:break-word;background:#fff;color:#000;font:15px/1.35 sans-serif}' +
-  'h1{margin:0;padding:5px 6px;background:#00525c;color:#fff;font-size:17px}' +
-  'h2{margin:0 0 2px;font-size:15px}' +
-  'div{padding:6px;border-bottom:1px solid #999}' +
-  'p{margin:3px 0}' +
-  'a{color:#0033a0}' +
-  '.m{margin:0}' +
-  '.m a{display:block;padding:7px 6px;border-bottom:1px solid #999;font-size:17px;font-weight:bold}' +
-  'a:focus{background:#ffdd00;color:#000}' +
-  '.d{font-size:40px;font-weight:bold;line-height:1.1}' +
-  '.k{color:#444;font-size:13px}' +
-  'img{max-width:100%;height:auto}' +
-  '.x td{width:52px;height:44px;text-align:center;font-size:22px}' +
-  '.x a{display:block;line-height:44px}' +
-  '.sd{border-collapse:collapse;margin-bottom:3px}' +
-  '.sd td{width:22px;height:22px;padding:0;text-align:center}' +
-  '.sd a{display:block;line-height:22px}' +
-  '.h a{display:inline-block;padding:4px 7px;font-size:18px}' +
-  'textarea{width:95%}' +
-  '.u{background:#eee}' +
-  '.u a{font-weight:bold}';
+  `<a href="${kacis(hedef)}" accesskey="${tus}">${tus} ${kacis(ad)}</a><br>`;
 
 /**
  * geri: [adres, ad] üst bölüm bağlantısı. yenile: 5 tuşuyla yenileme sunulsun mu
@@ -79,42 +56,34 @@ export function sayfa({
   ekran = '000',
   misafir = false,
 }) {
-  const ana = misafir ? '/kulup' : '/';
-  if (misafir && (!geri || geri[0] === '/')) geri = ['/kulup', 'Kulüp'];
+  const ana = misafir ? '/menu' : '/';
+  const anaEkran = ['/', '/hafif', '/menu'].includes(adres.pathname);
+  if (misafir && (!geri || geri[0] === '/')) geri = [ana, 'Menü'];
   let menu = '';
   if (yenile) {
     // "y" değeri, telefonun eski sayfayı önbellekten göstermesini önler
     const hedef = new URL(adres);
+    if (hedef.pathname === '/hafif') hedef.pathname = ana;
     hedef.searchParams.delete('ok');
     hedef.searchParams.set('y', Math.floor(Date.now() / 1000).toString(36));
     menu += baglanti('5', hedef.pathname + hedef.search, 'Yenile');
   }
-  if (adres.pathname !== '/') {
+  if (!anaEkran) {
     menu += baglanti('#', geri?.[0] ?? '/', geri ? `Geri: ${geri[1]}` : 'Geri');
-    if (!anaYok) menu += baglanti('0', ana, misafir ? 'Kulüp' : 'Ana sayfa');
+    if (!anaYok) menu += baglanti('0', ana, 'Ana sayfa');
   }
 
   // Uzun sayfalarda aşağı inmeden geri dönebilmek için üstte de bağlantı durur
   const ust =
-    adres.pathname === '/'
+    anaEkran
       ? ''
-      : `<div class="u"><a href="${kacis(geri?.[0] ?? '/')}">&lt; Geri</a> | <a href="${ana}">${misafir ? 'Kulüp' : 'Ana sayfa'}</a></div>\n`;
+      : `<div class="u"><a href="${kacis(geri?.[0] ?? '/')}">&lt; Geri</a> | <a href="${ana}">Ana sayfa</a></div>\n`;
 
-  return `<!DOCTYPE html>
-<html lang="tr">
-<head>
-<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>${kacis(baslik)}</title>
-<style>${STIL}input[type=submit],select{max-width:100%;white-space:normal;font-size:15px}form{margin:4px}input[type=text],input:not([type]){max-width:90%}.sd{width:100%;table-layout:fixed}.sd td{width:auto}.x{width:100%;table-layout:fixed}.x td{width:auto}
-${ekran[0] === '1' ? 'body,.u{background:#10191c;color:#fff}td b[style]{color:#000}a{color:#9ddcff}.k{color:#d1e2e6}' : ''}
-${ekran[1] === '1' ? 'body,h1,h2,.m a,input,textarea{font-size:19px}.k{font-size:16px}' : ''}</style>
-</head>
-<body bgcolor="#ffffff" text="#000000" link="#0033a0">
-<h1>${kacis(baslik)}</h1>
-${ust}${icerik}
-${zaman ? `<div class="k">Güncellendi: ${kacis(zaman)}</div>\n` : ''}${menu}${adres.pathname === '/' && baslik === 'Gündem' ? '<div class="k">Site güncellemesi<br>13 Aralık 2026</div>' : ''}</body>
-</html>
-`;
+  const tarih = anaEkran && baslik === 'Gündem' ? '<div class="k">Site güncellemesi<br>14 Aralık 2026</div>' : '';
+  // Eski tarayıcılarda da çalışan tek şablon. Normal görünüm ek stil taşımaz.
+  const renk = ekran[0] === '1' ? ' bgcolor="#10191c" text="#ffffff" link="#9ddcff" vlink="#9ddcff"' : '';
+  const buyuk = ekran[1] === '1';
+  const saat = zaman ? '<div>Güncellendi: ' + kacis(zaman) + '</div>' : '';
+  const ad = kacis(baslik);
+  return `<!DOCTYPE html><html lang="tr"><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${ad}</title></head><body${renk}>${buyuk ? '<font size="4">' : ''}<b>${ad}</b><br>${ust}${icerik}${saat}${menu}${buyuk ? '</font>' : ''}${tarih}</body></html>`;
 }

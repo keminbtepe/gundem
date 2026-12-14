@@ -4,6 +4,8 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
+  // Hata aşamalarını kaydet, her istek için otomatik kayıt üretme.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } },
   // Her istek önce koddan geçer; fotoğraflar girişsiz açılamaz
   "assets": { "directory": "./foto", "binding": "FOTO", "run_worker_first": true },
   "durable_objects": { "bindings": [{ "name": "KULUP", "class_name": "Kulup" }] },

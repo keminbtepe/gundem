@@ -8,7 +8,7 @@ const tablo = (hucreler, en, sinif = 'x') => {
   for (let i = 0; i < hucreler.length; i += en) {
     satirlar.push(`<tr>${hucreler.slice(i, i + en).map((h) => `<td>${h}</td>`).join('')}</tr>`);
   }
-  return `<table class="${sinif}" border="1">${satirlar.join('')}</table>`;
+  return `<table class="${sinif}" width="100%" cellpadding="0" cellspacing="0" border="1">${satirlar.join('')}</table>`;
 };
 
 const sonuc = (baslik, icerik, ek = {}) => ({ baslik, icerik, yenile: false, ...ek });

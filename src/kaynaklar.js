@@ -45,8 +45,8 @@ const metinAl = async (url, sure) => (await getir(url, sure)).text();
 async function guvenli(is) {
   try {
     return await is();
-  } catch (hata) {
-    console.error(hata.message);
+  } catch {
+    console.error('gundem:dis-kaynak');
     return null;
   }
 }

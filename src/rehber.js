@@ -56,7 +56,7 @@ export const yardim = {
     'Seçtiğin yol farklı bir sona gider. Sonunda yeniden başlayıp başka bir yol dene.',
   ],
 };
-export const satir = (url, ad) => `<p class="m"><a href="${e(url)}">${e(ad)}</a></p>`;
+export const satir = (url, ad) => `<a href="${e(url)}">${e(ad)}</a><br>`;
 export function kilavuz(q) {
   const k = q.get('k');
   if (Object.hasOwn(yardim, k)) {
@@ -85,9 +85,13 @@ export function kilavuz(q) {
     yenile: false,
   };
 }
+// Eski dört haneli tercihin görünüm hanesi artık gerekmiyor.
+export function ekranTercihi(istek) {
+  return istek.headers.get('cookie')?.match(/(?:^|;\s*)ekran=([01]{3})[01]?(?:;|$)/)?.[1] || '000';
+}
 export function ayarlar(q, { istek }) {
-  const secim = istek.headers.get('cookie')?.match(/(?:^|;\s*)ekran=([01]{3})/)?.[1] || '000';
-  const v = /^[01]{3}$/.test(q.get('v')) ? q.get('v') : secim;
+  const secim = ekranTercihi(istek);
+  const v = /^[01]{3,4}$/.test(q.get('v')) ? q.get('v').slice(0, 3) : secim;
   const ekran = ['Gece modu', 'Büyük yazı', 'Resimsiz']
     .map((ad, i) =>
       b(
@@ -106,7 +110,7 @@ export function ayarlar(q, { istek }) {
       satir('/yenilik', 'Yenilikler') +
       satir('/son', 'Son açılanlar'),
     ekran: v,
-    cerez: 'ekran=' + v + '; Path=/; Max-Age=2592000; SameSite=Lax',
+    cerez: v === secim ? undefined : 'ekran=' + v + '; Path=/; Max-Age=' + (v === '000' ? 0 : 2592000) + '; SameSite=Lax',
     yenile: false,
   };
 }

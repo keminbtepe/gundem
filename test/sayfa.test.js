@@ -251,5 +251,5 @@ test('spor bölümü spor kategorisini korur, site tarihi en sondadır', async t
   t.mock.method(globalThis, 'fetch', async () => new Response(xml));
   t.mock.method(console, 'error', () => {});
   assert.match(await (await iste('/spor')).text(), /Futbol haberi/);
-  assert.match(await (await iste('/')).text(), /Site güncellemesi<br>13 Aralık 2026<\/div><\/body>/);
+  assert.match(await (await iste('/')).text(), /Site güncellemesi<br>14 Aralık 2026<\/div><\/body>/);
 });
