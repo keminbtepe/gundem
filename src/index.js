@@ -756,7 +756,7 @@ async function yanitla(istek, env, ctx, iz) {
     basliklar.append('set-cookie', 'son=acik,' + son.join(',') + '; Path=/; Max-Age=2592000; SameSite=Lax');
   }
   if (ekran[2] === '1') veri.icerik = veri.icerik.replace(/<img [^>]+>/g, '');
-  return new Response(sayfa({ ...rol, ekran, ...veri, adres: url }), {
+  return new Response(sayfa({ ...rol, ekran, ...veri, adres: url, surum: env.CF_VERSION_METADATA?.timestamp }), {
     status: bul ? 200 : 404,
     headers: basliklar,
   });

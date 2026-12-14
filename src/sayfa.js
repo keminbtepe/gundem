@@ -41,6 +41,14 @@ export function parcala(paragraflar, sinir) {
 export const baglanti = (tus, hedef, ad) =>
   `<a href="${kacis(hedef)}" accesskey="${tus}">${tus} ${kacis(ad)}</a><br>`;
 
+// Yayın anını Türkiye saatiyle gün, ay, yıl, saat ve dakika olarak yazar.
+function yayinZamani(surum) {
+  const t = new Date(surum ?? NaN);
+  if (Number.isNaN(t.getTime())) return '';
+  const yaz = (secenek) => new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', ...secenek }).format(t);
+  return yaz({ day: 'numeric', month: 'long', year: 'numeric' }) + ' ' + yaz({ hour: '2-digit', minute: '2-digit' });
+}
+
 /**
  * geri: [adres, ad] üst bölüm bağlantısı. yenile: 5 tuşuyla yenileme sunulsun mu
  * (5'i başka işe kullanan sayfalar kapatır).
@@ -54,6 +62,7 @@ export function sayfa({
   yenile = true,
   anaYok = false,
   ekran = '000',
+  surum,
   misafir = false,
 }) {
   const ana = misafir ? '/menu' : '/';
@@ -79,7 +88,8 @@ export function sayfa({
       ? ''
       : `<div class="u"><a href="${kacis(geri?.[0] ?? '/')}">&lt; Geri</a> | <a href="${ana}">Ana sayfa</a></div>\n`;
 
-  const tarih = anaEkran && baslik === 'Gündem' ? '<div class="k">Site güncellemesi<br>14 Aralık 2026</div>' : '';
+  const yayin = anaEkran && baslik === 'Gündem' ? yayinZamani(surum) : '';
+  const tarih = yayin ? '<div class="k">Site güncellemesi<br>' + yayin + '</div>' : '';
   // Eski tarayıcılarda da çalışan tek şablon. Normal görünüm ek stil taşımaz.
   const renk = ekran[0] === '1' ? ' bgcolor="#10191c" text="#ffffff" link="#9ddcff" vlink="#9ddcff"' : '';
   const buyuk = ekran[1] === '1';

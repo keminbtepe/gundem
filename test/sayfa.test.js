@@ -251,5 +251,6 @@ test('spor bölümü spor kategorisini korur, site tarihi en sondadır', async t
   t.mock.method(globalThis, 'fetch', async () => new Response(xml));
   t.mock.method(console, 'error', () => {});
   assert.match(await (await iste('/spor')).text(), /Futbol haberi/);
-  assert.match(await (await iste('/')).text(), /Site güncellemesi<br>14 Aralık 2026<\/div><\/body>/);
+  const ortam = { ...env, CF_VERSION_METADATA: { timestamp: '2026-12-14T10:55:00Z' } };
+  assert.match(await (await iste('/', { ortam })).text(), /Site güncellemesi<br>14 Aralık 2026 13:55<\/div><\/body>/);
 });

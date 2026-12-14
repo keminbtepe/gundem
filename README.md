@@ -65,7 +65,7 @@ Grup odalarında sabit bir oyuncu sayısı sınırı yoktur. İkili oyunlar iki 
 
 ## İçerik ve futbol
 
-- Ana sayfada 2 futbol, 6 oyunlar, 8 okuma ve yıldız rastgele içeriktir. Kare tuşu ayarları açar. Ana ekranın sonundaki sürüm tarihi src/sayfa.js içindedir.
+- Ana sayfada 2 futbol, 6 oyunlar, 8 okuma ve yıldız rastgele içeriktir. Kare tuşu ayarları açar. Ana ekranın sonunda son yayının tarihi ve Türkiye saati görünür.
 - Futbol ekranında lig adı üzerinden lig değişir. Favori takım aynı telefonda hatırlanır. 5 ile yenileme yapılır. Türkiye saati kullanılır.
 - [TFF](https://www.tff.org/) alt ligler ve kupa, [TRT Haber](https://www.trthaber.com/spor_articles.rss) haberler, ESPN maçlar ve istatistikler için kullanılır. Bu kaynaklarda gecikme ve eksiklik olabilir. Yayın, kadro ve eksik oyuncu bilgileri her ligde mevcut değildir.
 - [OpenFootball](https://github.com/openfootball/worldcup.json) Dünya Kupası arşivi CC0 kapsamındadır. src/kupa.js içinde 1986–2022 arasındaki 604 maçın tarihi, takımları ve normal süre skoru bulunur.
