@@ -79,3 +79,9 @@ Ana menüde sıcaklık, hava durumu ve ölçüm zamanı görünür. Hava satır�
 Tüm sayfalar mevcut adreste sade HTML ile açılır. Eski /hafif bağlantısı da çalışır ve aynı menüyü gösterir. Ortak stil bloğu yoktur. Son açılanlar kaydı varsayılan olarak kapalıdır ve ayarlardan açılabilir. Giriş ve oyun kayıtları için çerez gerekir. Arkadaş koduyla açılan menü kişisel hava konumunu ve takvimi göstermez.
 
 Worker loglarında gundem: önekiyle giriş, ana menü, hava kaynağı, Kulüp ve sayfa hataları ayrılır. Uygulama bu kayıtlara kişisel içerik, adres, giriş kodu veya çerez eklemez. Sunucuya ulaşmayan telefon bağlantıları bu yöntemle teşhis edilemez.
+
+## Söz Sırası
+
+Oyunlar menüsündeki Söz Sırası tek telefonla da Kulüp odasında da oynanır. 12 konudaki 600 kart sunucuda kalır. Telefon yalnızca sıradaki kartı veya ipucunu alır. Gülme krizi, Flört ve gaflar, Arkadaş ortamı konuları 150 kartlık Komik karışım seçeneğinde bir aradadır.
+
+Tek telefonda 1 doğru, 2 pas, 3 yasak. Beş karttan sonra ekran yeni kartı saklar ve telefonu devretmeyi ister. Puanı grup takip eder. Kulüpte yazılı ipuçları denetlenir, anlatıcı her tur bir kez pas geçebilir. Herkes tahmin gönderince cevap açıklanır ve sıra değişir. Bilene 2 puan, en az bir doğru tahmin varsa anlatıcıya 1 puan verilir. Türkçe karakterlerin düz harf karşılıkları kabul edilir. Kelime denetimi otomatik olduğundan bütün Türkçe ekleri ve eş anlamlıları ayırt edemez.

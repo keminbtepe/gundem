@@ -5,7 +5,12 @@ import worker from '../src/index.js';
 const env = {
   KOD: '1234',
   ANAHTAR: 'deneme-anahtari',
-  FOTO: { fetch: async (i) => new Response('x', { status: Number(new URL(i.url).pathname.match(/(\d+)\.jpg/)[1]) <= 3 ? 200 : 404 }) },
+  FOTO: { fetch: async (i) => {
+    const yol = new URL(i.url).pathname;
+    const foto = yol.match(/(\d+)\.jpg$/);
+    const video = /^\/deneme\/ekran\.(3gp|mp4)$/.test(yol);
+    return new Response('x', { status: video || (foto && Number(foto[1]) <= 3) ? 200 : 404 });
+  } },
   KAYIT: { list: async () => ({ keys: [], list_complete: true }), put: async () => {}, get: async () => null },
 };
 
@@ -43,6 +48,12 @@ test('bütün bağlantılar açılır ve her sayfadan geri dönülür', async (t
     const yanit = await al(url.pathname + url.search, cerez);
     assert.equal(yanit.status, 200, adres);
     if (url.pathname === '/foto') continue;
+    if (url.pathname === '/video-indir') {
+      const tur = url.searchParams.get('tur');
+      assert.equal(yanit.headers.get('content-type'), tur === '3gp' ? 'video/3gpp' : 'video/mp4');
+      assert.equal(yanit.headers.get('content-disposition'), 'attachment; filename="ekran.' + tur + '"');
+      continue;
+    }
     const govde = await yanit.text();
     assert.ok(Buffer.byteLength(govde) < 20_000, adres);
     assert.doesNotMatch(govde, /undefined|NaN|\[object/, adres);

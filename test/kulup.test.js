@@ -81,7 +81,7 @@ function oda(tip){
  baslat(r);return r;
 }
 test('tüm masa türleri kurala, ilk hamleye ve geçerli ekrana sahip',()=>{
- const hareket={satranc:'e2e4',dama:'a3b4',zincir:'orman',gizli:'kedi',asmaca:'a',anlat:'ipucu burada',sehir:'Ada Ankara at'};
+ const hareket={satranc:'e2e4',dama:'a3b4',zincir:'orman',gizli:'kedi',asmaca:'a',anlat:'ipucu burada',soz:'bu bir deneme',sehir:'Ada Ankara at'};
  for(const t of Object.keys(oyunlar)){
    const r=oda(t);
    assert.ok(kural(t).length>20,t);

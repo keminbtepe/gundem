@@ -1,9 +1,11 @@
 import { Chess } from 'chess.js';
+import { ad as sozAdi, kuralMetni, sozBaslat, sozSirasi, sozHamle, sozGorunum } from './soz.js';
 import { kazanan } from './xox.js';
 import { karistir, uretec, gunSirasi } from './ortak.js';
 import { kelimeler, soruUret, testler } from './sorular.js';
 
 export const kurallar = {
+  soz: [sozAdi, kuralMetni],
   penalti: [
     'Penaltı',
     '1–9 arasında bir köşe seç. İlk oyuncu vurur, diğeri kurtarmaya çalışır. Aynı seçim kurtarış. Sıra değişir, beşer atış yapılır.',
@@ -120,6 +122,7 @@ export function baslat(r) {
     durum: 'oyun',
   });
   const t = r.tip;
+  if (t === 'soz') sozBaslat(r);
   if (t === 'gunluk' || t === 'lig') r.tohum = gunSirasi();
   const rng = uretec(r.tohum);
   if (t === 'xox' || t === 'dort') r.tahta = '-'.repeat(t === 'xox' ? 9 : 42).split('');
@@ -140,6 +143,7 @@ export function baslat(r) {
 }
 export function sirada(r, i) {
   if (i < 0 || r.durum !== 'oyun' || r.bitiren.includes(i)) return false;
+  if (r.tip === 'soz') return sozSirasi(r, i);
   if (r.tip === 'anlat') return r.ipucu ? i !== 0 && r.cevap[i] === undefined : i === 0;
   if (tektek.includes(r.tip)) return r.sira === i;
   return r.cevap[i] === undefined;
@@ -174,6 +178,7 @@ const satranc = (r) => new Chess(r.fen);
 const yakin = (r) => [17 + (r.tohum % 44) + r.tur, 11 + r.tur * 4];
 export function gorunum(r, i) {
   const t = r.tip;
+  if (t === 'soz') return sozGorunum(r, i);
   const sec = (m, a) => ({ m, a });
   if (testler[t]) {
     const s = soru(r, i);
@@ -231,6 +236,7 @@ export function oyna(r, i, girdi) {
     v = soz(girdi),
     n = Number(v);
   if (!v || v.length > 140) return false;
+  if (t === 'soz') return sozHamle(r, i, girdi.trim());
   if (testler[t]) {
     const s = soru(r, i);
     if (!s.sec[n - 1]) return false;

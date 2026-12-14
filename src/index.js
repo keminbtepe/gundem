@@ -3,6 +3,7 @@ export { Kulup } from './kulup.js';
 import { futbol } from './futbol.js';
 import { kilavuz, yardim, satir, ayarlar, ekranTercihi } from './rehber.js';
 import { mini } from './mini.js';
+import { sozSayfasi } from './soz.js';
 import { kariyer } from './kariyer.js';
 import { kitap, karisik } from './kitap.js';
 import { kapisma } from './kapisma.js';
@@ -402,6 +403,7 @@ const digerMenusu = menuSayfasi('Diğer', [
   ['2', '/x', 'X’te konuşulanlar'],
   ['3', '/kultur', 'Kültür sanat haberleri'],
   ['4', '/ekonomi', 'Ekonomi haberleri'],
+  ['5', '/videolar', 'Videolar'],
   ['6', '/doviz', 'Döviz ve altın'],
   ['7', '/deprem', 'Son depremler'],
   ['8', '/sozcuk', 'İngilizce kelime öğren'],
@@ -438,8 +440,10 @@ const fotoIstegi = (env, url, n) => env.FOTO.fetch(new Request(new URL(`/${n}.jp
 // Albüm ve JPEG istekleri aynı giriş denetiminden geçer.
 async function album(soru, { env, url }) {
   const baslik = 'Albüm';
-  const n = Math.max(Number.parseInt(soru.get('f') ?? '1', 10) || 1, 1);
+  let n = Math.max(Number.parseInt(soru.get('f') ?? '1', 10) || 1, 1);
   const varMi = async (i) => Boolean(env.FOTO) && (await fotoIstegi(env, url, i)).ok;
+  // Olmayan numara ilk fotoğrafa döner.
+  if (n > 1 && !(await varMi(n))) n = 1;
   if (!(await varMi(n))) return { baslik, icerik: '<div>Albümde fotoğraf yok.</div>', yenile: false };
 
   const buyuk = soru.get('b') === '1';
@@ -471,6 +475,41 @@ async function fotoVer(soru, env, url) {
       'x-robots-tag': 'noindex, nofollow',
     },
   });
+}
+
+const denemeVideolari = {
+  '3gp': { ad: 'ekran.3gp', tip: 'video/3gpp' },
+  mp4: { ad: 'ekran.mp4', tip: 'video/mp4' },
+};
+
+function videolar() {
+  return {
+    baslik: 'Videolar',
+    icerik: '<div>4 saniyelik renk ve ses denemesi. İndirip telefonun video oynatıcısından aç.</div>' +
+      baglanti('1', '/video-indir?tur=3gp', '3GP indir (50 KB)') +
+      baglanti('2', '/video-indir?tur=mp4', 'MP4 indir (29 KB)'),
+    yenile: false,
+  };
+}
+
+async function videoIndir(istek, env, url) {
+  const tur = url.searchParams.get('tur');
+  if (!env.FOTO || !Object.hasOwn(denemeVideolari, tur))
+    return new Response('Video bulunamadı.', { status: 404 });
+
+  const { ad, tip } = denemeVideolari[tur];
+  const video = await env.FOTO.fetch(new Request(new URL('/deneme/' + ad, url), { method: istek.method }));
+  if (!video.ok) return new Response('Video bulunamadı.', { status: 404 });
+
+  const headers = new Headers({
+    'content-type': tip,
+    'content-disposition': 'attachment; filename="' + ad + '"',
+    'cache-control': 'private, no-store',
+    'x-robots-tag': 'noindex, nofollow',
+  });
+  const boyut = video.headers.get('content-length');
+  if (boyut) headers.set('content-length', boyut);
+  return new Response(video.body, { headers });
 }
 
 const altinda = (geri, ciz) => async (soru, ortam) => ({ geri, ...(await ciz(soru, ortam)) });
@@ -525,6 +564,7 @@ const SAYFALAR = {
   '/diger': digerMenusu,
   '/rehber': rehber,
   '/oyun': oyunMenusu,
+  '/soz': sozSayfasi,
   '/kapisma': kapisma,
   '/kilavuz': kilavuz,
   '/futbol': futbol,
@@ -574,11 +614,13 @@ const SAYFALAR = {
   '/mesaj': mesajSayfasi,
   '/gunluk': gunlukSayfasi,
   '/album': album,
+  '/videolar': altinda(DIGER, videolar),
 };
 
 const bolumler = {
   ...Object.fromEntries(Object.entries(yardim).map(([k, v]) => [k, v[0]])),
   oyun: 'Oyunlar',
+  soz: 'Söz Sırası',
   kulup: 'Kulüp',
   futbol: 'Futbol',
   mini: 'Mini oyunlar',
@@ -679,6 +721,7 @@ async function yanitla(istek, env, ctx, iz) {
     return new Response('Desteklenmiyor', { status: 405, headers: { allow: 'GET, HEAD' } });
   }
   if (yol === '/foto') return fotoVer(url.searchParams, env, url);
+  if (yol === '/video-indir') return videoIndir(istek, env, url);
 
   const bul = Object.hasOwn(SAYFALAR, yol) ? SAYFALAR[yol] : null;
   if (bul === anaSayfa) iz.asama = 'ana-menu';
@@ -700,6 +743,7 @@ async function yanitla(istek, env, ctx, iz) {
   }
   if (yol === '/oyun')
     veri.icerik =
+      satir('/soz', 'Söz Sırası · Yasaklı kelimeler') +
       satir('/kariyer', 'Kariyer oyunları') +
       satir('/kulup', 'Arkadaşlarla oyna') +
       satir('/kapisma', 'Kodlu kapışma') +
